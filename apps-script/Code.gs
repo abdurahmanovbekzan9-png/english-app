@@ -1,0 +1,158 @@
+/* ===== English Trainer: мозг бота ===== */
+const SS = SpreadsheetApp.getActiveSpreadsheet();
+const PROP = PropertiesService.getScriptProperties();
+const tok = () => PROP.getProperty("BOT_TOKEN") || "";
+
+const SPEAK = [
+["A1","О себе","What is your name?"],["A1","О себе","Where are you from?"],["A1","О себе","How old are you?"],["A1","О себе","What do you do?"],["A2","О себе","Do you have brothers or sisters?"],["A2","О себе","What do you like to do after work or school?"],
+["A1","Распорядок дня","What time do you get up?"],["A1","Распорядок дня","What do you usually have for breakfast?"],["A2","Распорядок дня","Describe your typical day."],["A2","Распорядок дня","Do you prefer mornings or evenings? Why?"],["A2","Распорядок дня","How do you get to work or school?"],["B1","Распорядок дня","What do you do to relax after a busy day?"],
+["A1","Еда","What is your favourite food?"],["A1","Еда","Do you like cooking?"],["A2","Еда","What did you eat yesterday?"],["A2","Еда","Describe a traditional dish from your country."],["B1","Еда","Is it better to eat at home or in a restaurant? Why?"],["B2","Еда","How has your diet changed over the years?"],
+["A1","Хобби","What do you do in your free time?"],["A1","Хобби","Do you play any sports?"],["A2","Хобби","Tell me about your last weekend."],["B1","Хобби","What hobby would you like to try? Why?"],["B1","Хобби","Do people spend too much time on their phones? Why or why not?"],["B2","Хобби","How important is it to have a hobby?"],
+["A1","Путешествия","Where do you want to travel?"],["A2","Путешествия","Do you like travelling by plane or by train?"],["A2","Путешествия","Tell me about your last holiday."],["B1","Путешествия","What would you do if you had a free month to travel?"],["B1","Путешествия","Is it better to travel alone or with friends?"],["B2","Путешествия","What are the pros and cons of tourism for a city?"],
+["A1","Работа и учёба","What are you studying, or what do you do for work?"],["A1","Работа и учёба","Why are you learning English?"],["A2","Работа и учёба","Describe your ideal job."],["B1","Работа и учёба","What skills are most important for success today?"],["B2","Работа и учёба","Do you think remote work is better than office work?"],["B2","Работа и учёба","How will artificial intelligence change education?"]
+];
+
+/* ---------- Первичная настройка таблиц (запустить 1 раз) ---------- */
+function setup() {
+  const mk = (n, h) => { let s = SS.getSheetByName(n); if (!s) { s = SS.insertSheet(n); s.appendRow(h); s.getRange(1, 1, 1, h.length).setFontWeight("bold"); } return s; };
+  mk("Words", ["ID ученика", "Слово", "Перевод", "Уровень", "Верно", "Ошибок", "Добавлено"]);
+  mk("Profiles", ["ID ученика", "Имя", "Username", "Уровень", "Цель", "Дата регистрации"]);
+  const at = mk("Attendance", ["ID ученика", "Имя", "Оплачено занятий", "Посещено", "Следующее занятие", "Комментарий", "Осталось"]);
+  at.getRange("G2").setFormula('=ARRAYFORMULA(IF(A2:A="",,C2:C-D2:D))');
+  if (!SS.getSheetByName("Speaking")) {
+    const sp = mk("Speaking", ["id", "Уровень", "Тема", "Вопрос"]);
+    const rows = SPEAK.map((r, i) => [i + 1].concat(r));
+    sp.getRange(2, 1, rows.length, 4).setValues(rows);
+  }
+  let s = SS.getSheetByName("Students") || SS.insertSheet("Students");
+  s.clear();
+  s.getRange("A1").setFormula('=QUERY(Results!A2:J,"select B, max(C), count(I), sum(I) where B is not null group by B label B \'ID ученика\', max(C) \'Имя\', count(I) \'Решено\', sum(I) \'Верно\'",0)');
+  s.getRange("E1").setValue("Точность %");
+  s.getRange("E2").setFormula('=ARRAYFORMULA(IF(C2:C="",,ROUND(D2:D/C2:C*100)))');
+  s.getRange("A1:E1").setFontWeight("bold");
+}
+
+/* ---------- Подключение бота (запустить 1 раз после setup) ---------- */
+function setupBot() {
+  const url = ScriptApp.getService().getUrl();
+  const app = PROP.getProperty("APP_URL");
+  api("setWebhook", { url: url, allowed_updates: ["message", "callback_query"] });
+  api("setMyCommands", { commands: [
+    { command: "start", description: "Открыть тренажёр" }, { command: "progress", description: "Мой прогресс" },
+    { command: "lessons", description: "Мои занятия" }, { command: "help", description: "Помощь" } ] });
+  api("setChatMenuButton", { menu_button: { type: "web_app", text: "Тренажёр", web_app: { url: app } } });
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "dailyReminders").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("dailyReminders").timeBased().everyDays(1).atHour(18).create();
+}
+
+/* ---------- Telegram ---------- */
+function api(m, p) {
+  const t = tok(); if (!t) return;
+  return UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/" + m, { method: "post", contentType: "application/json", payload: JSON.stringify(p), muteHttpExceptions: true });
+}
+const appKb = () => ({ inline_keyboard: [[{ text: "🎓 Открыть тренажёр", web_app: { url: PROP.getProperty("APP_URL") } }], [{ text: "📞 Записаться на бесплатную диагностику", web_app: { url: PROP.getProperty("APP_URL") + (PROP.getProperty("APP_URL").indexOf("?") < 0 ? "?" : "&") + "lead=1" } }]] });
+const send = (chat, text, kb) => api("sendMessage", { chat_id: chat, text: text, reply_markup: kb });
+
+function handleUpdate(u) {
+  const c = CacheService.getScriptCache();
+  if (c.get("u" + u.update_id)) return;
+  c.put("u" + u.update_id, "1", 600);
+  const m = u.message; if (!m || !m.text) return;
+  const chat = m.chat.id, cmd = m.text.trim().split(/[ @]/)[0].toLowerCase();
+  if (cmd === "/start") send(chat, "Привет, " + (m.from.first_name || "друг") + "! 👋\nЭто тренажёр английского: порядок слов, новые слова, speaking.\nНажмите кнопку ниже или кнопку «Тренажёр» слева от поля ввода.", appKb());
+  else if (cmd === "/help") send(chat, "/start — открыть тренажёр\n/progress — мой прогресс\n/lessons — мои занятия", appKb());
+  else if (cmd === "/progress") send(chat, progressText(m.from.id), appKb());
+  else if (cmd === "/lessons") send(chat, lessonsText(m.from.id));
+}
+function progressText(uid) {
+  const r = SS.getSheetByName("Results").getDataRange().getValues().slice(1).filter(x => String(x[1]) === String(uid));
+  const ok = r.reduce((a, x) => a + (Number(x[8]) || 0), 0);
+  const w = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(x => String(x[0]) === String(uid) && Number(x[3]) >= 3).length;
+  return "📊 Ваш прогресс\nРешено упражнений: " + r.length + "\nВерно: " + ok + (r.length ? " (" + Math.round(ok / r.length * 100) + "%)" : "") + "\nВыучено слов: " + w;
+}
+function lessonsText(uid) {
+  const a = attendance(uid);
+  if (!a) return "Данные о ваших занятиях пока не внесены. Спросите учителя.";
+  return "📅 Занятия\nОплачено: " + a.paid + "\nПосещено: " + a.attended + "\nОсталось: " + (a.paid - a.attended) + (a.next ? "\nСледующее: " + a.next : "");
+}
+function attendance(uid) {
+  const r = SS.getSheetByName("Attendance").getDataRange().getValues().slice(1).find(x => String(x[0]) === String(uid));
+  if (!r) return null;
+  const n = r[4] instanceof Date ? Utilities.formatDate(r[4], Session.getScriptTimeZone(), "dd.MM HH:mm") : String(r[4] || "");
+  return { paid: Number(r[2]) || 0, attended: Number(r[3]) || 0, next: n, note: String(r[5] || "") };
+}
+
+/* ---------- Напоминания (каждый день в 18:00) ---------- */
+function dailyReminders() {
+  const last = {};
+  SS.getSheetByName("Results").getDataRange().getValues().slice(1).forEach(r => { const t = new Date(r[0]).getTime(); if (!last[r[1]] || t > last[r[1]]) last[r[1]] = t; });
+  const today = new Date().setHours(0, 0, 0, 0);
+  SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).forEach(r => {
+    if ((last[r[0]] || 0) < today) { send(r[0], "👋 " + r[1] + ", сегодня вы ещё не занимались. 5 минут практики — и серия продолжается!", appKb()); Utilities.sleep(50); }
+  });
+  const tid = PROP.getProperty("TEACHER_ID");
+  if (tid) {
+    const low = SS.getSheetByName("Attendance").getDataRange().getValues().slice(1).filter(x => x[0] && (Number(x[2]) - Number(x[3])) <= 1).map(x => x[1] + " (" + (Number(x[2]) - Number(x[3])) + ")");
+    if (low.length) send(tid, "⚠️ Мало занятий осталось: " + low.join(", "));
+  }
+}
+function broadcast(text) {
+  SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).forEach(r => { send(r[0], text, appKb()); Utilities.sleep(50); });
+}
+function broadcastPrompt() {
+  const ui = SpreadsheetApp.getUi(), r = ui.prompt("Сообщение всем ученикам", "Введите текст:", ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() === ui.Button.OK && r.getResponseText().trim()) broadcast(r.getResponseText().trim());
+}
+function onOpen() { SpreadsheetApp.getUi().createMenu("Тренажёр").addItem("Написать всем ученикам", "broadcastPrompt").addToUi(); }
+
+/* ---------- Проверка, что запрос идёт из Telegram ---------- */
+function verify(init) {
+  const t = tok(); if (!init || !t) return null;
+  const pairs = init.split("&").map(x => { const i = x.indexOf("="); return [x.slice(0, i), decodeURIComponent(x.slice(i + 1).replace(/\+/g, " "))]; });
+  const hash = (pairs.find(p => p[0] === "hash") || [])[1];
+  const str = pairs.filter(p => p[0] !== "hash").sort((a, b) => a[0] < b[0] ? -1 : 1).map(p => p[0] + "=" + p[1]).join("\n");
+  const secret = Utilities.computeHmacSha256Signature(t, "WebAppData");
+  const sig = Utilities.computeHmacSha256Signature(str, secret).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
+  if (sig !== hash) return null;
+  const m = {}; pairs.forEach(p => m[p[0]] = p[1]);
+  if (Date.now() / 1000 - Number(m.auth_date || 0) > 86400) return null;
+  try { return JSON.parse(m.user); } catch (e) { return null; }
+}
+
+/* ---------- Приём данных ---------- */
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  if (d.action == "lead") return handleLead(d);      // заявки и запись на диагностику (файл leads)
+  if (d.action == "verify") return handleVerify(d);  // вход студентов по номеру (файл students)
+  if (d.update_id !== undefined) return handleTelegramUpdate(d);   // бот: язык RU/UZ, кнопки записи (файл bot)
+  if (tok()) { const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth"); d.uid = String(u.id); }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (d.action === "words") saveWords(d);
+    else if (d.action === "profile") saveProfile(d);
+    else SS.getSheetByName("Results").appendRow([new Date(), d.uid, d.name, d.username, d.sid, d.tense, d.type, d.lvl, d.ok, d.answer]);
+  } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput("ok");
+}
+function saveProfile(d) {
+  const sh = SS.getSheetByName("Profiles"), rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, d.name, d.username, d.lvl, d.goal, rows[i][5]]]); return; }
+  sh.appendRow([d.uid, d.name, d.username, d.lvl, d.goal, new Date()]);
+  const tid = PROP.getProperty("TEACHER_ID");
+  if (tid) send(tid, "🆕 Новый ученик: " + d.name + " (" + d.lvl + (d.goal ? ", " + d.goal : "") + ")");
+}
+function saveWords(d) {
+  const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues();
+  const rest = all.slice(1).filter(r => String(r[0]) !== String(d.uid));
+  const mine = (d.words || []).map(x => [d.uid, x.w, x.t, x.box || 0, x.c || 0, x.x || 0, x.added || ""]);
+  const out = [all[0]].concat(rest, mine);
+  sh.clearContents(); sh.getRange(1, 1, out.length, 7).setValues(out);
+}
+function doGet(e) {
+  const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
+  if (tok()) { const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON); uid = String(u.id); }
+  if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
+  if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
+  if (p.action === "attendance" && uid) { const a = attendance(uid); if (a) out.att = a; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
