@@ -12,7 +12,8 @@ html,body{margin:0;background:var(--bg);color:var(--t);font-family:"Manrope",-ap
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 110px)}
 h1{font-size:26px;font-weight:800;letter-spacing:-.3px;margin:4px 0 14px}h2{font-size:18px;font-weight:700;margin:22px 0 10px}p{color:var(--s);margin:4px 0}
-.hd{display:flex;align-items:center;gap:10px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}.lg{width:34px;height:34px;border-radius:50%;background:var(--p);color:#1E1E1E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.lgb{margin-left:auto;flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}.lf .lgb{margin-left:0;color:var(--ls)}.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}.lg{width:34px;height:34px;border-radius:50%;background:var(--p);color:#1E1E1E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
 .pills{display:flex;gap:8px;margin:12px 0 18px}.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}.pill svg.i{width:18px;height:18px;color:var(--pd)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;display:flex;gap:14px;align-items:center;cursor:pointer;width:100%;text-align:left;color:var(--t);font:inherit;box-shadow:0 2px 10px rgba(0,0,0,.03);transition:transform .1s}
 .card:active{transform:scale(.985)}
@@ -110,8 +111,20 @@ function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="hom
 function syncBack(){try{if(!tg||!tg.BackButton)return;tab=="welcome"?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
 try{tg&&tg.BackButton&&tg.BackButton.onClick(onBack)}catch(e){}
 const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:"Гость"};
+/* ===== Язык интерфейса: русский / узбекский =====
+   T("текст по-русски","oʻzbekcha matn") — показывает текст на выбранном языке.
+   Откуда берётся язык: ссылка из бота (?lang=uz) → прошлый выбор → язык Telegram → русский. */
+let LANG=(()=>{try{const m=/[?&]lang=(uz|ru)\b/.exec(location.search);if(m){localStorage.setItem("lang",m[1]);return m[1]}const v=localStorage.getItem("lang");if(v=="uz"||v=="ru")return v}catch(e){}return /^uz/i.test(U.language_code||"")?"uz":"ru"})();
+const T=(ru,uz)=>LANG=="uz"&&uz?uz:ru;
+const langBtn=()=>'<button class="lgb" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')" aria-label="Язык / Til">'+(LANG=="uz"?"🇷🇺 Русский":"🇺🇿 Oʻzbekcha")+'</button>';
+function setLang(l){LANG=l=="uz"?"uz":"ru";try{localStorage.setItem("lang",LANG)}catch(e){}cloudSet("lang",LANG);
+ const lf=document.querySelector(".lf");
+ if(tab=="welcome")document.querySelector(".lgn")?studentLogin():welcome();else if(tab=="home"||tab=="profile")view();
+ if(lf&&LD)leadr();}
+const WDS={ru:["вс","пн","вт","ср","чт","пт","сб"],uz:["ya","du","se","ch","pa","ju","sh"]};
+function dayL(x){const p=String(x.date).split("-");if(p.length<3)return x.label;const d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));return WDS[LANG][d.getUTCDay()]+", "+(+p[2])+"."+p[1]}
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const TYPES={affirmative:"Утверждение",negative:"Отрицание",question:"Вопрос"}, LV={1:"Лёгкий",2:"Средний",3:"Сложный"};
+const TYPES={affirmative:"Утверждение",negative:"Отрицание",question:"Вопрос"}, typL=x=>T(x,{"Утверждение":"Darak gap","Отрицание":"Inkor gap","Вопрос":"Soʻroq gap"}[x]), LV={1:"Лёгкий",2:"Средний",3:"Сложный"};
 let P={xp:0,solved:0,correct:0,streak:0,last:""};
 try{P=Object.assign(P,JSON.parse(localStorage.getItem("p_"+U.id)||"{}"))}catch(e){}
 const saveP=()=>{try{localStorage.setItem("p_"+U.id,JSON.stringify(P))}catch(e){}};
@@ -135,6 +148,7 @@ async function load(){
   if(!Object.keys(TN).length)TN=FALLBACK_TN;
  }
  const d=new Date().toDateString();if(P.last!==d){const y=new Date(Date.now()-864e5).toDateString();if(P.last!==y)P.streak=0;saveP()}
+ try{if(!localStorage.getItem("lang")&&!/[?&]lang=/.test(location.search)){const cl=await cloudGet("lang");if(cl=="uz"||cl=="ru"){LANG=cl;localStorage.setItem("lang",cl)}}}catch(e){}
  await pullProfile();
  if(STUDENT_LOGIN){if(!P.verified){const v=await cloudGet("verified");if(v){P.verified=v;saveP()}}
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
@@ -143,34 +157,34 @@ async function load(){
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
-function nav(){syncBack();const t=[["home","home","Главная","tab='home';view()"],["books","books","Книги","books()"],["wo","wo","Word Order","setup()"],["vo","vo","Слова","words()"],["profile","user","Профиль","tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="'+x[3]+'">'+I(x[1])+'<small>'+x[2]+'</small></button>').join("")+'</div>'}
+function nav(){syncBack();const t=[["home","home",T("Главная","Asosiy"),"tab='home';view()"],["books","books",T("Книги","Kitoblar"),"books()"],["wo","wo","Word Order","setup()"],["vo","vo",T("Слова","Soʻzlar"),"words()"],["profile","user",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="'+x[3]+'">'+I(x[1])+'<small>'+x[2]+'</small></button>').join("")+'</div>'}
 function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():home() }
 function home(){
  tab="home";const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c],nd=Object.values(BP.done).reduce((a,x)=>a+x.length,0);
- $("app").innerHTML='<div class="hero"><div class="hd" style="margin:0"><button class="x" onclick="goWelcome()" aria-label="Назад">'+I("back")+'</button><span class="brand">'+logo()+'Orient English Express</span></div><h1>Привет, '+esc((P.reg&&P.reg.name)||U.first_name||"друг")+'!<br><span class="gl">Учимся дальше.</span></h1><div class="pills"><span class="pill">'+I("flame")+P.streak+'</span><span class="pill">'+I("star")+P.xp+' XP</span><span class="pill">'+I("book")+nd+'</span></div></div>'+
- (OFF?'<p style="font-size:12px">⚠️ Таблица недоступна ('+esc(OFF)+'). Работает встроенная база.</p>':'')+
- (LC?'<h2 style="margin-top:0">Продолжить чтение</h2><button class="card" onclick="read(\''+L.id+'\','+BP.last.c+','+BP.last.i+')"><span class="ic">'+I("book")+'</span><span><b>'+esc(L.t)+'</b><p>'+esc(LC.t)+'</p></span></button>':'')+'<h2 style="margin-top:'+(LC?20:0)+'px">Учиться</h2>'+
- '<button class="card" onclick="books()"><span class="ic">'+I("books")+'</span><span><b>Книги</b><p>Истории A1–A2 с переводом слов</p></span></button>'+
- '<button class="card" onclick="setup()"><span class="ic">'+I("wo")+'</span><span><b>Word Order</b><p>Собери предложение из облачков</p></span></button>'+
- '<button class="card" onclick="vocab()"><span class="ic">'+I("cap")+'</span><span><b>Учить слова</b><p>Готовые наборы: глаголы, существительные…</p></span></button><button class="card" onclick="words()"><span class="ic">'+I("pen")+'</span><span><b>Мои слова</b><p>Слова из книг и свои собственные</p></span></button>'+nav();
+ $("app").innerHTML='<div class="hero"><div class="hd" style="margin:0"><button class="x" onclick="goWelcome()" aria-label="Назад">'+I("back")+'</button><span class="brand">'+logo()+'Orient English Express</span>'+langBtn()+'</div><h1>'+T("Привет","Salom")+', '+esc((P.reg&&P.reg.name)||U.first_name||T("друг","doʻstim"))+'!<br><span class="gl">'+T("Учимся дальше.","Oʻqishni davom ettiramiz.")+'</span></h1><div class="pills"><span class="pill">'+I("flame")+P.streak+'</span><span class="pill">'+I("star")+P.xp+' XP</span><span class="pill">'+I("book")+nd+'</span></div></div>'+
+ (OFF?'<p style="font-size:12px">⚠️ '+T("Таблица недоступна","Jadval ochilmadi")+' ('+esc(OFF)+'). '+T("Работает встроенная база.","Ichki baza ishlayapti.")+'</p>':'')+
+ (LC?'<h2 style="margin-top:0">'+T("Продолжить чтение","Oʻqishni davom ettirish")+'</h2><button class="card" onclick="read(\''+L.id+'\','+BP.last.c+','+BP.last.i+')"><span class="ic">'+I("book")+'</span><span><b>'+esc(L.t)+'</b><p>'+esc(LC.t)+'</p></span></button>':'')+'<h2 style="margin-top:'+(LC?20:0)+'px">'+T("Учиться","Oʻrganish")+'</h2>'+
+ '<button class="card" onclick="books()"><span class="ic">'+I("books")+'</span><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, soʻzlar tarjimasi bilan")+'</p></span></button>'+
+ '<button class="card" onclick="setup()"><span class="ic">'+I("wo")+'</span><span><b>Word Order</b><p>'+T("Собери предложение из облачков","Soʻzlardan gap tuzing")+'</p></span></button>'+
+ '<button class="card" onclick="vocab()"><span class="ic">'+I("cap")+'</span><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…")+'</p></span></button><button class="card" onclick="words()"><span class="ic">'+I("pen")+'</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button>'+nav();
 }
 function profile(){
  const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=(U.first_name||"?")+" "+(U.last_name||"");
- $("app").innerHTML='<div class="c"><div class="av">'+esc((U.first_name||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n.trim())+'</h1><p>'+(U.username?"@"+esc(U.username):"ID "+U.id)+'</p></div><h2>Статистика</h2><div class="grid">'+
- '<div class="stat"><b>'+I("star")+P.xp+'</b><p>Очки XP</p></div><div class="stat"><b>'+I("flame")+P.streak+'</b><p>Серия дней</p></div><div class="stat"><b>'+P.solved+'</b><p>Решено</p></div><div class="stat"><b>'+acc+'%</b><p>Точность</p></div></div><h2>Профиль</h2><p>Уровень: '+esc((P.reg&&P.reg.lvl)||"—")+' · Цель: '+esc((P.reg&&P.reg.goal)||"—")+'</p><br><button class="btn sec" onclick="reg()">Изменить профиль</button><div style="height:10px"></div><button class="btn sec" onclick="P.role=\'\';saveP();welcome()">Экран выбора</button>'+nav();
+ $("app").innerHTML='<div class="c"><div class="av">'+esc((U.first_name||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n.trim())+'</h1><p>'+(U.username?"@"+esc(U.username):"ID "+U.id)+'</p></div><h2>'+T("Статистика","Statistika")+'</h2><div class="grid">'+
+ '<div class="stat"><b>'+I("star")+P.xp+'</b><p>'+T("Очки XP","XP ball")+'</p></div><div class="stat"><b>'+I("flame")+P.streak+'</b><p>'+T("Серия дней","Kunlar seriyasi")+'</p></div><div class="stat"><b>'+P.solved+'</b><p>'+T("Решено","Yechildi")+'</p></div><div class="stat"><b>'+acc+'%</b><p>'+T("Точность","Aniqlik")+'</p></div></div><h2>'+T("Профиль","Profil")+'</h2><p>'+T("Уровень","Daraja")+': '+esc((P.reg&&P.reg.lvl)||"—")+' · '+T("Цель","Maqsad")+': '+esc(goalL((P.reg&&P.reg.goal)||"—"))+'</p><br><button class="btn sec" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')">'+T("🇺🇿 Oʻzbekcha / Язык","🇷🇺 Русский / Til")+'</button><div style="height:10px"></div><button class="btn sec" onclick="reg()">'+T("Изменить профиль","Profilni oʻzgartirish")+'</button><div style="height:10px"></div><button class="btn sec" onclick="P.role=\'\';saveP();welcome()">'+T("Экран выбора","Bosh ekran")+'</button>'+nav();
 }
 const chips=(k,opts)=>'<div class="chips">'+opts.map(o=>'<button class="chip '+(F[k]==o[0]?"on":"")+'" onclick="F.'+k+'=\''+o[0]+'\';setup()">'+o[1]+'</button>').join("")+'</div>';
 function setup(){
- const tn=[["all","Все"]].concat(Object.keys(TN).map(k=>[k,TN[k].i+" "+TN[k].n]));
- $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Word Order</h1></div><h2 style="margin-top:0">Время</h2>'+chips("tense",tn)+
- '<h2>Тип предложения</h2>'+chips("type",[["all","Все"]].concat(Object.entries(TYPES)))+'<h2>Сложность</h2>'+chips("level",[["all","Все"],[1,"Лёгкий"],[2,"Средний"],[3,"Сложный"]])+
- '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="start()">Начать</button></div></div>';
+ const tn=[["all",T("Все","Hammasi")]].concat(Object.keys(TN).map(k=>[k,TN[k].i+" "+TN[k].n]));
+ $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Word Order</h1></div><h2 style="margin-top:0">'+T("Время","Zamon")+'</h2>'+chips("tense",tn)+
+ '<h2>'+T("Тип предложения","Gap turi")+'</h2>'+chips("type",[["all",T("Все","Hammasi")]].concat(Object.entries(TYPES).map(e=>[e[0],typL(e[1])])))+'<h2>'+T("Сложность","Qiyinlik")+'</h2>'+chips("level",[["all",T("Все","Hammasi")],[1,T("Лёгкий","Oson")],[2,T("Средний","Oʻrtacha")],[3,T("Сложный","Qiyin")]])+
+ '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="start()">'+T("Начать","Boshlash")+'</button></div></div>';
  $("ov").innerHTML="";
 }
 function sh(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(){
  let q=DB.filter(x=>(F.tense=="all"||x.tense==F.tense)&&(F.type=="all"||x.type==F.type)&&(F.level=="all"||x.lvl==F.level));
- if(!q.length){alert("Нет предложений под этот выбор");return}
+ if(!q.length){alert(T("Нет предложений под этот выбор","Bu tanlov boʻyicha gaplar yoʻq"));return}
  G={list:sh(q).slice(0,10),i:0,score:0,bad:[]};q_();
 }
 function q_(){const it=G.list[G.i];G.cards=sh(it.s.map((x,i)=>({id:i,w:x[1]})));G.placed=it.s.map(()=>null);G.chk=false;game()}
@@ -180,9 +194,9 @@ function game(){
   const st=G.chk?(w==x[1]?" ok":" bad"):"";
   return '<div class="slot'+(w?" full":"")+st+'" onclick="rm('+k+')">'+(w?esc(w):'<small>'+esc(x[0])+'</small>')+'</div>'}).join("");
  const pool=G.cards.filter(c=>!G.placed.includes(c.id)).map(c=>'<button class="chip" onclick="put('+c.id+')">'+esc(c.w)+'</button>').join("");
- $("app").innerHTML='<div class="top"><button class="x" onclick="if(confirm(\'Выйти? Прогресс этой сессии не сохранится.\'))view()" aria-label="Закрыть">'+I("x")+'</button><div class="bar"><i style="width:'+(G.i/G.list.length*100)+'%"></i></div></div>'+
- '<p>'+(TN[it.tense]?TN[it.tense].n:it.tense)+' · '+(TYPES[it.type]||it.type)+'</p><div class="ru">'+esc(it.ru)+'</div><p>Собери предложение по-английски</p><div class="slots">'+sl+'</div><div class="pool">'+pool+'</div>'+
- (G.chk?'':'<div class="foot"><div class="inner"><button class="btn" '+(full?"":"disabled")+' onclick="check()">Проверить</button></div></div>');
+ $("app").innerHTML='<div class="top"><button class="x" onclick="if(confirm(T(\'Выйти? Прогресс этой сессии не сохранится.\',\'Chiqasizmi? Bu mashgʻulot natijasi saqlanmaydi.\')))view()" aria-label="Закрыть">'+I("x")+'</button><div class="bar"><i style="width:'+(G.i/G.list.length*100)+'%"></i></div></div>'+
+ '<p>'+(TN[it.tense]?TN[it.tense].n:it.tense)+' · '+(TYPES[it.type]?typL(TYPES[it.type]):it.type)+'</p><div class="ru">'+esc(it.ru)+'</div><p>'+T("Собери предложение по-английски","Gapni inglizcha tuzing")+'</p><div class="slots">'+sl+'</div><div class="pool">'+pool+'</div>'+
+ (G.chk?'':'<div class="foot"><div class="inner"><button class="btn" '+(full?"":"disabled")+' onclick="check()">'+T("Проверить","Tekshirish")+'</button></div></div>');
 }
 function put(id){if(G.chk)return;const e=G.placed.indexOf(null);if(e>-1){G.placed[e]=id;game()}}
 function rm(k){if(G.chk||G.placed[k]===null)return;G.placed[k]=null;game()}
@@ -194,14 +208,14 @@ function check(){
  tick();saveP();
  send(it,ok);game();
  const last=G.i==G.list.length-1;
- $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?"Верно! +10 XP":"Неверно")+'</b>'+(ok?'':'<p style="color:var(--t)">Правильно: <b style="display:inline;font-size:inherit;color:inherit">'+esc(it.s.map(x=>x[1]).join(" "))+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="nx()">'+(last?"Результат":"Дальше")+'</button></div></div>';
+ $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно! +10 XP","Toʻgʻri! +10 XP"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(it.s.map(x=>x[1]).join(" "))+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="nx()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
 }
 function nx(){$("ov").innerHTML="";if(G.i<G.list.length-1){G.i++;q_()}else done()}
 function done(){
  const n=G.list.length,pc=Math.round(G.score/n*100);
- $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>Сессия завершена</p><div class="big">'+G.score+'/'+n+'</div><h2>'+(pc>=90?"Отлично! 🎉":pc>=60?"Хороший результат 👍":"Продолжай тренироваться 💪")+'</h2><p>+'+(G.score*10)+' XP</p></div>'+
- (G.bad.length?'<h2>Работа над ошибками</h2>'+G.bad.map(x=>'<div class="stat" style="margin-bottom:8px"><b style="font-size:16px">'+esc(x.s.map(y=>y[1]).join(" "))+'</b><p>'+esc(x.ru)+'</p></div>').join(""):'')+
- '<div style="height:150px"></div><div class="foot"><div class="inner"><button class="btn" onclick="G.v?wgo(\'wo\'):start()">Ещё раз</button><div style="height:8px"></div><button class="btn sec" onclick="view()">На главную</button></div></div>';
+ $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>'+T("Сессия завершена","Mashgʻulot tugadi")+'</p><div class="big">'+G.score+'/'+n+'</div><h2>'+(pc>=90?T("Отлично! 🎉","Aʼlo! 🎉"):pc>=60?T("Хороший результат 👍","Yaxshi natija 👍"):T("Продолжай тренироваться 💪","Mashq qilishda davom eting 💪"))+'</h2><p>+'+(G.score*10)+' XP</p></div>'+
+ (G.bad.length?'<h2>'+T("Работа над ошибками","Xatolar ustida ishlash")+'</h2>'+G.bad.map(x=>'<div class="stat" style="margin-bottom:8px"><b style="font-size:16px">'+esc(x.s.map(y=>y[1]).join(" "))+'</b><p>'+esc(x.ru)+'</p></div>').join(""):'')+
+ '<div style="height:150px"></div><div class="foot"><div class="inner"><button class="btn" onclick="G.v?wgo(\'wo\'):start()">'+T("Ещё раз","Yana bir bor")+'</button><div style="height:8px"></div><button class="btn sec" onclick="view()">'+T("На главную","Asosiy sahifaga")+'</button></div></div>';
 }
 function send(it,ok){
  if(!API_URL)return;
@@ -263,7 +277,7 @@ function wgo(m){
 function wgrade(x,ok,xp){if(ok){x.c++;x.box++;WT.sc++;P.xp+=xp}else{x.x++;x.box=0}tick();saveP();saveW()}
 function fb(ok,ans){
  const last=WT.i==WT.l.length-1;
- $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?"Верно!":"Неверно")+'</b>'+(ok?'':'<p style="color:var(--t)">Правильно: <b style="display:inline;font-size:inherit;color:inherit">'+esc(ans)+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="wnext()">'+(last?"Результат":"Дальше")+'</button></div></div>';
+ $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно!","Toʻgʻri!"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(ans)+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="wnext()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
 }
 function wnext(){$("ov").innerHTML="";if(WT.i<WT.l.length-1){WT.i++;({fc:fr,mc:mq,wr:wq})[WT.m]()}else wend()}
 function wend(ex){
@@ -325,11 +339,12 @@ async function pullProfile(){
  if(P.reg||!API_URL)return;
  try{const j=await Promise.race([fetch(API_URL+"?action=profile&uid="+encodeURIComponent(U.id)+"&init="+encodeURIComponent((tg&&tg.initData)||"")).then(r=>r.json()),new Promise((_,r)=>setTimeout(r,3000))]);if(j.profile&&j.profile.lvl){P.reg=j.profile;saveP()}}catch(e){}
 }
+const GOALS={"Работа":"Ish","Учёба":"Oʻqish","Путешествия":"Sayohat","Для себя":"Oʻzim uchun"},goalL=g=>T(g,GOALS[g]);
 function reg(){const r=P.reg||{};REG={name:r.name||U.first_name||"",lvl:r.lvl||"",goal:r.goal||""};regr()}
 function regr(){
- const ch=(k,a)=>'<div class="chips">'+a.map(v=>'<button class="chip '+(REG[k]==v?"on":"")+'" onclick="REG.'+k+'=\''+v+'\';regr()">'+v+'</button>').join("")+'</div>';
+ const ch=(k,a)=>'<div class="chips">'+a.map(v=>'<button class="chip '+(REG[k]==v?"on":"")+'" onclick="REG.'+k+'=\''+v+'\';regr()">'+goalL(v)+'</button>').join("")+'</div>';
  $("ov").innerHTML="";
- $("app").innerHTML='<div style="margin-top:4vh"><h1>Давайте познакомимся 👋</h1><p>Так учитель увидит ваш прогресс.</p></div><h2>Как вас зовут?</h2><input class="in" value="'+esc(REG.name)+'" oninput="REG.name=this.value;$(\'rb\').disabled=!(REG.name.trim()&&REG.lvl)"><h2>Ваш уровень</h2>'+ch("lvl",["A1","A2","B1","B2+"])+'<h2>Зачем вам английский?</h2>'+ch("goal",["Работа","Учёба","Путешествия","Для себя"])+'<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" id="rb" '+(REG.name.trim()&&REG.lvl?"":"disabled")+' onclick="regDone()">Продолжить</button></div></div>';
+ $("app").innerHTML='<div style="margin-top:4vh"><h1>'+T("Давайте познакомимся 👋","Keling, tanishaylik 👋")+'</h1><p>'+T("Так учитель увидит ваш прогресс.","Shunda oʻqituvchi natijalaringizni koʻradi.")+'</p></div><h2>'+T("Как вас зовут?","Ismingiz nima?")+'</h2><input class="in" value="'+esc(REG.name)+'" oninput="REG.name=this.value;$(\'rb\').disabled=!(REG.name.trim()&&REG.lvl)"><h2>'+T("Ваш уровень","Darajangiz")+'</h2>'+ch("lvl",["A1","A2","B1","B2+"])+'<h2>'+T("Зачем вам английский?","Ingliz tili sizga nima uchun kerak?")+'</h2>'+ch("goal",["Работа","Учёба","Путешествия","Для себя"])+'<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" id="rb" '+(REG.name.trim()&&REG.lvl?"":"disabled")+' onclick="regDone()">'+T("Продолжить","Davom etish")+'</button></div></div>';
 }
 function regDone(){
  P.reg={name:REG.name.trim(),lvl:REG.lvl,goal:REG.goal};saveP();
@@ -396,17 +411,17 @@ function studentLogin(st,info){
  tab="welcome";$("ov").innerHTML="";syncBack();document.documentElement.classList.add("hb");
  const can=!!(tg&&tg.requestContact&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9"));
  let msg="";
- if(st=="wait")msg='<div class="msg inf">Проверяю номер…</div>';
- else if(st=="no")msg='<div class="msg bad">Номер <b>'+esc(info||"")+'</b> не найден в списке студентов Orient English Express.<br>Если вы учитесь у нас, позвоните: <b>'+PHONE_OFFICE+'</b>.</div>';
- else if(st=="err")msg='<div class="msg bad">Не получилось проверить номер. Проверьте интернет и попробуйте ещё раз.</div>';
- else if(st=="deny")msg='<div class="msg inf">Чтобы войти, нужно поделиться номером. Мы используем его только для проверки.</div>';
- else if(st=="revoked")msg='<div class="msg inf">Доступ к приложению закрыт: вашего номера больше нет в списке студентов. Если это ошибка, позвоните: <b>'+PHONE_OFFICE+'</b>.</div>';
- if(!can&&!st)msg='<div class="msg bad">Обновите Telegram до последней версии, чтобы войти по номеру.</div>';
- $("app").innerHTML='<div class="wl lgn"><div class="top2"><button class="x" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#F2F0EC" onclick="welcome()" aria-label="Назад">'+I("back")+'</button>'+logo()+'Orient English Express</div>'+
- '<p class="ey">Только для студентов</p><h1>Вход<em>для студентов.</em></h1><p>Приложение с книгами, словами и упражнениями доступно только ученикам Orient English Express.</p>'+
- '<div class="steps"><div><span>1</span>Нажмите «Подтвердить номер»</div><div><span>2</span>Telegram отправит ваш номер одной кнопкой</div><div><span>3</span>Если вы в списке студентов, сразу войдёте. Больше вход спрашивать не будем</div></div>'+msg+
- (st=="wait"?'':'<button class="btn" style="margin-top:22px" '+(can?'':'disabled')+' onclick="verifyPhone()">'+I("phone")+(st=="no"||st=="err"?' Проверить ещё раз':' Подтвердить номер')+'</button>')+
- (st=="no"||st=="revoked"?'<button class="btn sec" onclick="lead(\'quick\')">Не студент? Оставить заявку '+I("up")+'</button>':'')+'</div>';
+ if(st=="wait")msg='<div class="msg inf">'+T("Проверяю номер…","Raqam tekshirilmoqda…")+'</div>';
+ else if(st=="no")msg='<div class="msg bad">'+T('Номер <b>'+esc(info||"")+'</b> не найден в списке студентов Orient English Express.<br>Если вы учитесь у нас, позвоните: <b>','<b>'+esc(info||"")+'</b> raqami Orient English Express oʻquvchilari roʻyxatida topilmadi.<br>Agar bizda oʻqisangiz, qoʻngʻiroq qiling: <b>')+PHONE_OFFICE+'</b>.</div>';
+ else if(st=="err")msg='<div class="msg bad">'+T("Не получилось проверить номер. Проверьте интернет и попробуйте ещё раз.","Raqamni tekshirib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.")+'</div>';
+ else if(st=="deny")msg='<div class="msg inf">'+T("Чтобы войти, нужно поделиться номером. Мы используем его только для проверки.","Kirish uchun raqamingizni yuboring. Undan faqat tekshirish uchun foydalanamiz.")+'</div>';
+ else if(st=="revoked")msg='<div class="msg inf">'+T("Доступ к приложению закрыт: вашего номера больше нет в списке студентов. Если это ошибка, позвоните: ","Ilovaga kirish yopildi: raqamingiz oʻquvchilar roʻyxatida yoʻq. Agar bu xato boʻlsa, qoʻngʻiroq qiling: ")+'<b>'+PHONE_OFFICE+'</b>.</div>';
+ if(!can&&!st)msg='<div class="msg bad">'+T("Обновите Telegram до последней версии, чтобы войти по номеру.","Raqam orqali kirish uchun Telegramni yangilang.")+'</div>';
+ $("app").innerHTML='<div class="wl lgn"><div class="top2"><button class="x" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#F2F0EC" onclick="welcome()" aria-label="Назад">'+I("back")+'</button>'+logo()+'Orient English Express'+langBtn()+'</div>'+
+ '<p class="ey">'+T("Только для студентов","Faqat oʻquvchilar uchun")+'</p><h1>'+T("Вход<em>для студентов.</em>","Oʻquvchilar<em>uchun kirish.</em>")+'</h1><p>'+T("Приложение с книгами, словами и упражнениями доступно только ученикам Orient English Express.","Kitoblar, soʻzlar va mashqlar ilovasi faqat Orient English Express oʻquvchilari uchun.")+'</p>'+
+ '<div class="steps"><div><span>1</span>'+T("Нажмите «Подтвердить номер»","«Raqamni tasdiqlash» tugmasini bosing")+'</div><div><span>2</span>'+T("Telegram отправит ваш номер одной кнопкой","Telegram raqamingizni bitta tugma bilan yuboradi")+'</div><div><span>3</span>'+T("Если вы в списке студентов, сразу войдёте. Больше вход спрашивать не будем","Roʻyxatda boʻlsangiz, darhol kirasiz. Qayta soʻramaymiz")+'</div></div>'+msg+
+ (st=="wait"?'':'<button class="btn" style="margin-top:22px" '+(can?'':'disabled')+' onclick="verifyPhone()">'+I("phone")+(st=="no"||st=="err"?' '+T("Проверить ещё раз","Qayta tekshirish"):' '+T("Подтвердить номер","Raqamni tasdiqlash"))+'</button>')+
+ (st=="no"||st=="revoked"?'<button class="btn sec" onclick="lead(\'quick\')">'+T("Не студент? Оставить заявку","Oʻquvchi emasmisiz? Ariza qoldiring")+' '+I("up")+'</button>':'')+'</div>';
 }
 function verifyPhone(){
  try{tg.requestContact((ok,res)=>{
@@ -431,11 +446,11 @@ async function recheckStudent(){
 /* ===== Экран выбора при входе ===== */
 function welcome(){
  tab="welcome";$("ov").innerHTML="";syncBack();document.documentElement.classList.add("hb");try{tg&&tg.setHeaderColor&&tg.setHeaderColor("#141414");tg&&tg.setBackgroundColor&&tg.setBackgroundColor("#141414")}catch(e){}
- $("app").innerHTML='<div class="wl"><div class="top2">'+logo()+'Orient English Express</div><p class="ey">Английский для взрослых</p><h1>Английский<em>за 30 дней.</em></h1><p class="lead2">Для взрослых, которым важен результат.</p><p>Научим говорить, понимать, читать и грамотно писать. Без учебников и домашних заданий.</p>'+
- '<div class="gt"><span class="sh">'+I("shield")+'</span><span><small>Официальная гарантия по договору</small><b>С вас — только посещение занятий. С нас — результат. <em>Или вернём 100% оплаты.</em></b></span></div>'+
- '<button class="btn" onclick="lead(\'quick\')">Записаться на бесплатную диагностику '+I("up")+'</button>'+
- '<button class="btn sec" onclick="'+(STUDENT_LOGIN?'studentLogin()':'enterStudent(1)')+'">'+I("cap")+' Я студент — войти</button>'+
- '<div class="stats"><div><b>8 000+</b><span>выпускников</span></div><div><b>24/6</b><span>занятия в удобное время</span></div></div></div>';
+ $("app").innerHTML='<div class="wl"><div class="top2">'+logo()+'Orient English Express'+langBtn()+'</div><p class="ey">'+T("Английский для взрослых","Kattalar uchun ingliz tili")+'</p><h1>'+T("Английский<em>за 30 дней.</em>","Ingliz tili<em>30 kunda.</em>")+'</h1><p class="lead2">'+T("Для взрослых, которым важен результат.","Natija muhim boʻlgan kattalar uchun.")+'</p><p>'+T("Научим говорить, понимать, читать и грамотно писать. Без учебников и домашних заданий.","Gapirish, tushunish, oʻqish va savodli yozishni oʻrgatamiz. Darsliklar va uy vazifalarisiz.")+'</p>'+
+ '<div class="gt"><span class="sh">'+I("shield")+'</span><span><small>'+T("Официальная гарантия по договору","Shartnoma boʻyicha rasmiy kafolat")+'</small><b>'+T("С вас — только посещение занятий. С нас — результат. <em>Или вернём 100% оплаты.</em>","Sizdan — faqat darslarga qatnashish. Bizdan — natija. <em>Aks holda toʻlovning 100% qaytariladi.</em>")+'</b></span></div>'+
+ '<button class="btn" onclick="lead(\'quick\')">'+T("Записаться на бесплатную диагностику","Bepul diagnostikaga yozilish")+' '+I("up")+'</button>'+
+ '<button class="btn sec" onclick="'+(STUDENT_LOGIN?'studentLogin()':'enterStudent(1)')+'">'+I("cap")+' '+T("Я студент — войти","Men oʻquvchiman — kirish")+'</button>'+
+ '<div class="stats"><div><b>8 000+</b><span>'+T("выпускников","bitiruvchi")+'</span></div><div><b>24/6</b><span>'+T("занятия в удобное время","qulay vaqtda darslar")+'</span></div></div></div>';
 }
 function enterStudent(first){document.documentElement.classList.remove("hb");applyTheme();if(first&&P.role!="student"){P.role="student";saveP();cloudSet("role","student")}else if(first)cloudSet("role","student");tab="home";P.reg?view():reg()}
 /* Открыть форму заявки сразу: кнопка бота ведёт на адрес с #lead */
@@ -447,7 +462,7 @@ function cloudSet(k,v){try{cloudOk()&&tg.CloudStorage.setItem(k,v)}catch(e){}}
 function goWelcome(){welcome()}
 /* ===== Заявки: «быстрая» (оператор перезвонит) и «запись» (ученик сам выбирает время диагностики) =====
    Стартовый экран → быстрая заявка. Кнопка в боте (адрес с ?lead=1) → запись на время. */
-const CITIES=["Ташкент","Самарканд","Бухара","Андижан","Наманган","Фергана","Другой город"], POLICY_URL="https://orientenglish.com/";
+const CITIES=["Ташкент","Самарканд","Бухара","Андижан","Наманган","Фергана","Другой город"], CITY_UZ={"Ташкент":"Toshkent","Самарканд":"Samarqand","Бухара":"Buxoro","Андижан":"Andijon","Наманган":"Namangan","Фергана":"Fargʻona","Другой город":"Boshqa shahar"}, OPT_UZ={"Русский":"Rus tili","Узбекский":"Oʻzbek tili","Офлайн":"Oflayn","Онлайн":"Onlayn"}, POLICY_URL="https://orientenglish.com/";
 let LD=null;
 function lead(mode){LD=LD||{name:(P.reg&&P.reg.name)||U.first_name||"",phone:"",fmt:"",lang:"",age:"",city:"",msg:"",date:"",slot:"",days:null,ds:""};LD.mode=mode=="book"?"book":"quick";LD.sent=0;LD.err="";leadr();if(LD.mode=="book"&&!LD.days)leadSlots()}
 function leadClose(){$("ov").innerHTML=""}
@@ -466,54 +481,58 @@ async function leadSlots(){
 }
 function leadDay(d){LD.date=d;LD.slot="";leadr()}
 function leadTime(t){LD.slot=t;leadr()}
-function leadWhen(){const d=LD.days&&LD.days.find(x=>x.date==LD.date);return d&&LD.slot?d.label+" в "+LD.slot:""}
+function leadWhen(){const d=LD.days&&LD.days.find(x=>x.date==LD.date);return d&&LD.slot?dayL(d)+T(" в ",", soat ")+LD.slot:""}
 function leadr(){
  const dk=leadDark()?" dk":"", wrap=h=>'<div class="bd" onclick="leadClose()"></div><div class="lf'+dk+'"><div class="inner">'+h+'</div></div>', book=LD.mode=="book";
  if(LD.sent){$("ov").innerHTML=wrap('<div class="c" style="padding:10px 0"><div class="big">✅</div>'+(book?
-  '<h3>Вы записаны!</h3><p class="sub">Бесплатная диагностика: <b>'+esc(LD.sentWhen||"")+'</b>.<br>Оператор позвонит, чтобы подтвердить запись.</p>':
-  '<h3>Заявка отправлена!</h3><p class="sub">Оператор Orient English Express перезвонит вам в ближайшее рабочее время и подберёт удобное время диагностики.</p>')+
-  '<button class="go" onclick="leadClose()">Хорошо</button></div>');return}
+  '<h3>'+T("Вы записаны!","Siz yozildingiz!")+'</h3><p class="sub">'+T("Бесплатная диагностика","Bepul diagnostika")+': <b>'+esc(LD.sentWhen||"")+'</b>.<br>'+T("Оператор позвонит, чтобы подтвердить запись. Подтверждение и напоминание придут в Telegram.","Yozuvni tasdiqlash uchun operator qoʻngʻiroq qiladi. Tasdiq va eslatma Telegramga keladi.")+'</p>':
+  '<h3>'+T("Заявка отправлена!","Ariza yuborildi!")+'</h3><p class="sub">'+T("Оператор Orient English Express перезвонит вам в ближайшее рабочее время и подберёт удобное время диагностики.","Orient English Express operatori yaqin ish vaqtida qoʻngʻiroq qilib, diagnostika uchun qulay vaqtni tanlaydi.")+'</p>')+
+  '<button class="go" onclick="leadClose()">'+T("Хорошо","Yaxshi")+'</button></div>');return}
  const st=document.querySelector(".lf"),sc=st?st.scrollTop:0;
- const rad=(k,a,c)=>'<div class="rg '+c+'">'+a.map(v=>'<button class="ro'+(LD[k]==v?" on":"")+'" onclick="LD.'+k+'=\''+v+'\';leadr()">'+v+'</button>').join("")+'</div>';
- const top='<label>Имя<i>*</i></label><input class="fi" value="'+esc(LD.name)+'" autocomplete="name" oninput="LD.name=this.value;leadChk()">'+
-  '<label>Телефон<i>*</i></label><input class="fi" type="tel" inputmode="tel" autocomplete="tel" placeholder="Номер телефона (с кодом страны)" value="'+esc(LD.phone)+'" oninput="LD.phone=this.value;leadChk()">'+
-  '<label>Язык диагностики<i>*</i></label>'+rad("lang",["Русский","Узбекский"],"r2");
- const pp='<p class="pp">Нажимая кнопку, вы соглашаетесь с <a href="'+POLICY_URL+'" onclick="if(tg&&tg.openLink){tg.openLink(this.href);return false}" target="_blank">политикой обработки персональных данных</a>.</p>';
+ const rad=(k,a,c)=>'<div class="rg '+c+'">'+a.map(v=>'<button class="ro'+(LD[k]==v?" on":"")+'" onclick="LD.'+k+'=\''+v+'\';leadr()">'+T(v,OPT_UZ[v])+'</button>').join("")+'</div>';
+ const top='<label>'+T("Имя","Ism")+'<i>*</i></label><input class="fi" value="'+esc(LD.name)+'" autocomplete="name" oninput="LD.name=this.value;leadChk()">'+
+  '<label>'+T("Телефон","Telefon")+'<i>*</i></label><input class="fi" type="tel" inputmode="tel" autocomplete="tel" placeholder="'+T("Номер телефона (с кодом страны)","Telefon raqami (mamlakat kodi bilan)")+'" value="'+esc(LD.phone)+'" oninput="LD.phone=this.value;leadChk()">'+
+  '<label>'+T("Язык диагностики","Diagnostika tili")+'<i>*</i></label>'+rad("lang",["Русский","Узбекский"],"r2");
+ const pa='<a href="'+POLICY_URL+'" onclick="if(tg&&tg.openLink){tg.openLink(this.href);return false}" target="_blank">';
+ const pp='<p class="pp">'+T('Нажимая кнопку, вы соглашаетесь с '+pa+'политикой обработки персональных данных</a>.','Tugmani bosib, siz '+pa+'shaxsiy maʼlumotlarni qayta ishlash siyosatiga</a> rozilik bildirasiz.')+'</p>';
  const err='<p id="le" style="color:#E0574F;font-size:13px;margin:10px 0 0">'+esc(LD.err||"")+'</p>';
  let h;
  if(!book){
-  h='<div class="row"><h3>Бесплатная диагностика</h3><button class="x" onclick="leadClose()" aria-label="Закрыть">'+I("x")+'</button></div><p class="sub">Оставьте номер — оператор перезвонит и подберёт удобное время для встречи с завучем.</p>'+top+
-   '<label>Комментарий</label><textarea class="fi" placeholder="Цель обучения и когда вам удобно" oninput="LD.msg=this.value">'+esc(LD.msg)+'</textarea>'+
-   err+'<button class="go" id="lb" '+(leadOk()?"":"disabled")+' onclick="leadSend()">Жду звонка <span>↗</span></button>'+
-   '<button class="lk" onclick="lead(\'book\')">'+I("cal")+' Хочу сам выбрать день и время</button>'+pp;
+  h='<div class="row"><h3>'+T("Бесплатная диагностика","Bepul diagnostika")+'</h3><span style="display:flex;gap:8px;align-items:center">'+langBtn()+'<button class="x" onclick="leadClose()" aria-label="Закрыть">'+I("x")+'</button></span></div><p class="sub">'+T("Оставьте номер — оператор перезвонит и подберёт удобное время для встречи с завучем.","Raqamingizni qoldiring — operator qoʻngʻiroq qilib, oʻquv boʻlimi rahbari bilan uchrashuv uchun qulay vaqtni tanlaydi.")+'</p>'+top+
+   '<label>'+T("Комментарий","Izoh")+'</label><textarea class="fi" placeholder="'+T("Цель обучения и когда вам удобно","Oʻqish maqsadi va sizga qachon qulay")+'" oninput="LD.msg=this.value">'+esc(LD.msg)+'</textarea>'+
+   err+'<button class="go" id="lb" '+(leadOk()?"":"disabled")+' onclick="leadSend()">'+T("Жду звонка","Qoʻngʻiroqni kutaman")+' <span>↗</span></button>'+
+   '<button class="lk" onclick="lead(\'book\')">'+I("cal")+' '+T("Хочу сам выбрать день и время","Kun va vaqtni oʻzim tanlayman")+'</button>'+pp;
  }else{
   let when;
   if(LD.ds=="ok"&&LD.days.length){const d=LD.days.find(x=>x.date==LD.date)||LD.days[0];
-   when='<div class="dl">'+LD.days.map(x=>'<button class="ac'+(x.date==d.date?" on":"")+'" onclick="leadDay(\''+x.date+'\')">'+(x.today?"Сегодня":esc(x.label))+'</button>').join("")+'</div>'+
+   when='<div class="dl">'+LD.days.map(x=>'<button class="ac'+(x.date==d.date?" on":"")+'" onclick="leadDay(\''+x.date+'\')">'+(x.today?T("Сегодня","Bugun"):esc(dayL(x)))+'</button>').join("")+'</div>'+
     '<div class="tgr">'+d.slots.map(t=>'<button class="ac'+(LD.slot==t?" on":"")+'" onclick="leadTime(\''+t+'\')">'+t+'</button>').join("")+'</div>';
-  }else if(LD.ds=="ok")when='<p class="sub">Свободного времени на ближайшие дни нет. <button class="lk" style="display:inline;width:auto;padding:0" onclick="lead(\'quick\')">Оставьте заявку</button> — оператор перезвонит.</p>';
-  else if(LD.ds=="err")when='<p class="sub">Не получилось загрузить расписание. <button class="lk" style="display:inline;width:auto;padding:0" onclick="leadSlots()">Попробовать ещё раз</button></p>';
-  else when='<p class="sub">Загружаю свободное время…</p>';
-  h='<div class="row"><h3>Запись на диагностику</h3><button class="x" onclick="leadClose()" aria-label="Закрыть">'+I("x")+'</button></div><p class="sub">Бесплатная встреча с завучем один на один, 30 минут: цель, уровень и график.</p>'+top+
-   '<label>Формат<i>*</i></label>'+rad("fmt",["Офлайн","Онлайн"],"r2")+
-   '<label>День и время<i>*</i></label>'+when+
-   '<label>Возраст<i>*</i></label><div class="ag">'+["25–34","35–44","45–54","55–64","65+"].map(v=>'<button class="ac'+(LD.age==v?" on":"")+'" onclick="LD.age=\''+v+'\';leadr()">'+v+'</button>').join("")+'</div><input class="fi" placeholder="Выберите или впишите возраст" value="'+esc(LD.age)+'" oninput="LD.age=this.value;document.querySelectorAll(\'.ag .ac\').forEach(e=>e.classList.toggle(\'on\',e.textContent==this.value));leadChk()">'+
-   '<label>Город<i>*</i></label><div class="sel"><select class="fi" onchange="LD.city=this.value;leadChk()"><option value="">Выберите город</option>'+CITIES.map(c=>'<option'+(LD.city==c?" selected":"")+'>'+c+'</option>').join("")+'</select></div>'+
-   '<label>Комментарий</label><textarea class="fi" placeholder="Цель обучения" oninput="LD.msg=this.value">'+esc(LD.msg)+'</textarea>'+
-   err+'<button class="go" id="lb" '+(leadOk()?"":"disabled")+' onclick="leadSend()">'+(leadWhen()?"Записаться: "+esc(leadWhen()):"Записаться на диагностику")+' <span>↗</span></button>'+
-   '<button class="lk" onclick="lead(\'quick\')">'+I("up")+' Не знаю, когда удобно — перезвоните мне</button>'+pp;
+  }else if(LD.ds=="ok")when='<p class="sub">'+T("Свободного времени на ближайшие дни нет.","Yaqin kunlarda boʻsh vaqt yoʻq.")+' <button class="lk" style="display:inline;width:auto;padding:0" onclick="lead(\'quick\')">'+T("Оставьте заявку","Ariza qoldiring")+'</button> — '+T("оператор перезвонит.","operator qoʻngʻiroq qiladi.")+'</p>';
+  else if(LD.ds=="err")when='<p class="sub">'+T("Не получилось загрузить расписание.","Jadvalni yuklab boʻlmadi.")+' <button class="lk" style="display:inline;width:auto;padding:0" onclick="leadSlots()">'+T("Попробовать ещё раз","Qayta urinish")+'</button></p>';
+  else when='<p class="sub">'+T("Загружаю свободное время…","Boʻsh vaqtlar yuklanmoqda…")+'</p>';
+  h='<div class="row"><h3>'+T("Запись на диагностику","Diagnostikaga yozilish")+'</h3><span style="display:flex;gap:8px;align-items:center">'+langBtn()+'<button class="x" onclick="leadClose()" aria-label="Закрыть">'+I("x")+'</button></span></div><p class="sub">'+T("Бесплатная встреча с завучем один на один, 30 минут: цель, уровень и график.","Oʻquv boʻlimi rahbari bilan yakkama-yakka bepul uchrashuv, 30 daqiqa: maqsad, daraja va jadval.")+'</p>'+top+
+   '<label>'+T("Формат","Format")+'<i>*</i></label>'+rad("fmt",["Офлайн","Онлайн"],"r2")+
+   '<label>'+T("День и время","Kun va vaqt")+'<i>*</i></label>'+when+
+   '<label>'+T("Возраст","Yosh")+'<i>*</i></label><div class="ag">'+["25–34","35–44","45–54","55–64","65+"].map(v=>'<button class="ac'+(LD.age==v?" on":"")+'" onclick="LD.age=\''+v+'\';leadr()">'+v+'</button>').join("")+'</div><input class="fi" placeholder="'+T("Выберите или впишите возраст","Tanlang yoki yoshingizni yozing")+'" value="'+esc(LD.age)+'" oninput="LD.age=this.value;document.querySelectorAll(\'.ag .ac\').forEach(e=>e.classList.toggle(\'on\',e.textContent==this.value));leadChk()">'+
+   '<label>'+T("Город","Shahar")+'<i>*</i></label><div class="sel"><select class="fi" onchange="LD.city=this.value;leadChk()"><option value="">'+T("Выберите город","Shaharni tanlang")+'</option>'+CITIES.map(c=>'<option value="'+c+'"'+(LD.city==c?" selected":"")+'>'+T(c,CITY_UZ[c])+'</option>').join("")+'</select></div>'+
+   '<label>'+T("Комментарий","Izoh")+'</label><textarea class="fi" placeholder="'+T("Цель обучения","Oʻqish maqsadi")+'" oninput="LD.msg=this.value">'+esc(LD.msg)+'</textarea>'+
+   err+'<button class="go" id="lb" '+(leadOk()?"":"disabled")+' onclick="leadSend()">'+(leadWhen()?T("Записаться: ","Yozilish: ")+esc(leadWhen()):T("Записаться на диагностику","Diagnostikaga yozilish"))+' <span>↗</span></button>'+
+   '<button class="lk" onclick="lead(\'quick\')">'+I("up")+' '+T("Не знаю, когда удобно — перезвоните мне","Qachon qulayligini bilmayman — qoʻngʻiroq qiling")+'</button>'+pp;
  }
  $("ov").innerHTML=wrap(h);
  const n=document.querySelector(".lf");if(n)n.scrollTop=sc;
 }
 async function leadSend(){
- if(!leadOk())return;const b=$("lb"),book=LD.mode=="book",when=leadWhen();b.disabled=true;b.textContent="Отправляю…";LD.err="";
- const body={init:(tg&&tg.initData)||"",action:"lead",kind:LD.mode,uid:U.id,username:U.username||"",name:LD.name.trim(),phone:LD.phone.trim(),lang:LD.lang,lvl:(P.reg&&P.reg.lvl)||"",msg:LD.msg.trim()};
+ if(!leadOk())return;const b=$("lb"),book=LD.mode=="book",when=leadWhen();b.disabled=true;b.textContent=T("Отправляю…","Yuborilmoqda…");LD.err="";
+ const body={init:(tg&&tg.initData)||"",action:"lead",kind:LD.mode,uid:U.id,username:U.username||"",name:LD.name.trim(),phone:LD.phone.trim(),lang:LD.lang,lvl:(P.reg&&P.reg.lvl)||"",msg:LD.msg.trim(),ui:LANG};
  if(book)Object.assign(body,{fmt:LD.fmt,age:LD.age.trim(),city:LD.city,slot:LD.date+" "+LD.slot});
  const j=await checkStudent(body);
- if(j&&j.ok){LD.sent=1;LD.sentWhen=j.slot||when;if(book){LD.days=null;LD.slot=""}P.lead=Date.now();saveP();try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}leadr();return}
- if(j&&j.reason=="taken"){LD.err="Это время только что заняли. Выберите, пожалуйста, другое.";LD.slot="";leadSlots();return}
- LD.err="Не получилось отправить. Проверьте интернет и попробуйте ещё раз.";leadr();
+ if(j&&j.ok){LD.sent=1;LD.sentWhen=when||j.slot;if(book){LD.days=null;LD.slot=""}P.lead=Date.now();saveP();try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}leadr();return}
+ if(j&&j.reason=="taken"){LD.err=T("Это время только что заняли. Выберите, пожалуйста, другое.","Bu vaqt hozirgina band qilindi. Iltimos, boshqasini tanlang.");LD.slot="";leadSlots();return}
+ if(j&&j.reason=="limit")LD.err=T("Слишком много заявок подряд. Попробуйте через час или позвоните: ","Juda koʻp ariza yuborildi. Bir soatdan keyin urinib koʻring yoki qoʻngʻiroq qiling: ")+PHONE_OFFICE;
+ else if(j&&j.reason=="no_telegram")LD.err=T("Заявку можно отправить только из Telegram. Откройте приложение через нашего бота.","Arizani faqat Telegram orqali yuborish mumkin. Ilovani botimiz orqali oching.");
+ else LD.err=T("Не получилось отправить. Проверьте интернет и попробуйте ещё раз.","Yuborib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.");
+ leadr();
 }
 loadW();load();
 </script></body></html>
