@@ -4,12 +4,12 @@
  *
  * КАК ПОДКЛЮЧИТЬ / ОБНОВИТЬ:
  * 1. В проекте Apps Script откройте файл bot → удалите весь старый код → вставьте весь этот код.
- * 2. В функции doPost(e) должна быть строка (она уже есть, если бот работал раньше):
- *      if (body.update_id) return handleTelegramUpdate(body);
+ * 2. В функции doPost(e) (файл «Код») сообщения Telegram должны идти сюда:
+ *      if (d.update_id !== undefined) return handleTelegramUpdate(d);
  * 3. «Свойства скрипта»: BOT_TOKEN — токен бота (уже есть).
  *    Необязательно: APP_URL — адрес Mini App, если он не такой, как ниже в DEFAULT_APP_URL.
  * 4. Новое развёртывание (Управление развёртываниями → карандаш → Версия: «Новая версия» → «Развернуть»).
- * 5. Вверху редактора выберите функцию setupBot → «Выполнить» (один раз после обновления).
+ * 5. Вверху редактора выберите функцию setupBotLang → «Выполнить» (один раз после обновления).
  *    Она подключит бота, поставит меню команд на русском и узбекском и включит напоминания о диагностике.
  *
  * ЯЗЫК: при первом /start язык берётся из настроек Telegram (узбекский → узбекский, иначе русский).
@@ -241,6 +241,10 @@ function setChatMenu_(chatId, lang) {
 
 function handleTelegramUpdate(update) {
   try {
+    // Telegram иногда присылает одно и то же сообщение повторно — обрабатываем один раз
+    var dc = CacheService.getScriptCache();
+    if (dc.get("u" + update.update_id)) return ContentService.createTextOutput("ok");
+    dc.put("u" + update.update_id, "1", 600);
     var m = update.message;
     if (m && m.chat && m.chat.type == "private") {
       var from = m.from || {}, chat = m.chat.id;
@@ -258,6 +262,10 @@ function handleTelegramUpdate(update) {
       else if (cmd == "/app") tg_("sendMessage", { chat_id: chat, text: tx_(lang, "appMsg"), reply_markup: { inline_keyboard: [[{ text: tx_(lang, "btnAppShort"), web_app: { url: appUrl_(lang) } }]] } });
       else if (cmd == "/diagnostika") tg_("sendMessage", { chat_id: chat, text: tx_(lang, "diagMsg"), reply_markup: { inline_keyboard: [[{ text: tx_(lang, "btnBook"), web_app: { url: leadUrl_(lang) } }]] } });
       else if (cmd == "/contact") sendContact_(chat, lang);
+      // Команды тренажёра из файла «Код» (прогресс и занятия) — работают как раньше
+      else if (cmd == "/progress" && typeof progressText == "function") tg_("sendMessage", { chat_id: chat, text: progressText(from.id) });
+      else if (cmd == "/lessons" && typeof lessonsText == "function") tg_("sendMessage", { chat_id: chat, text: lessonsText(from.id) });
+      else if (cmd == "/help") sendWelcome_(chat, from.first_name, lang);
       else {
         if (!saved) saveSub_(from, lang, "");
         sendWelcome_(chat, from.first_name, lang);
@@ -286,7 +294,7 @@ function handleTelegramUpdate(update) {
 }
 
 /** Запустите вручную после каждого обновления этого файла. */
-function setupBot() {
+function setupBotLang() {
   var hook = ScriptApp.getService().getUrl();
   var log = [];
   log.push(["setWebhook", tg_("setWebhook", { url: hook, allowed_updates: ["message", "callback_query"], drop_pending_updates: true })]);
@@ -295,6 +303,8 @@ function setupBot() {
     { command: "app", description: "Открыть приложение" },
     { command: "diagnostika", description: "Бесплатная диагностика" },
     { command: "contact", description: "Связаться с нами" },
+    { command: "progress", description: "Мой прогресс" },
+    { command: "lessons", description: "Мои занятия" },
     { command: "lang", description: "Язык / Til" }
   ]})]);
   log.push(["setMyCommands uz", tg_("setMyCommands", { language_code: "uz", commands: [
@@ -302,6 +312,8 @@ function setupBot() {
     { command: "app", description: "Ilovani ochish" },
     { command: "diagnostika", description: "Bepul diagnostika" },
     { command: "contact", description: "Biz bilan bogʻlanish" },
+    { command: "progress", description: "Mening natijam" },
+    { command: "lessons", description: "Mening darslarim" },
     { command: "lang", description: "Til / Язык" }
   ]})]);
   log.push(["setChatMenuButton", tg_("setChatMenuButton", { menu_button: { type: "web_app", text: "Открыть", web_app: { url: appUrl_("") } } })]);
