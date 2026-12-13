@@ -34,6 +34,19 @@
  * ЗАПИСИ НА ДИАГНОСТИКУ хранятся на листе «Диагностика» (создастся сам).
  * Чтобы освободить время (ученик отменил) — напишите в колонке «Статус» слово «Отмена»
  * или удалите строку. Это время снова появится в списке.
+ *
+ * ЗАЩИТА ЗАЯВОК: заявка принимается, только если она пришла из Telegram (проверяется подпись
+ * Telegram — функция checkTelegramSignature_ из students.gs), и не больше LEAD_LIMIT заявок в час
+ * с одного аккаунта Telegram.
+ *
+ * ПОДТВЕРЖДЕНИЕ И НАПОМИНАНИЯ: сразу после записи ученику в бот приходит подтверждение,
+ * затем напоминания за день и за 2 часа с кнопками «Приду» / «Перенести».
+ *   «Приду»     → в колонке «Статус» появится «Подтвердил в боте», менеджеру придёт сообщение, в amoCRM примечание.
+ *   «Перенести» → «Отмена — перенос», время освобождается, ученику кнопка выбора нового времени,
+ *                 менеджеру сообщение, в amoCRM задача колл-центру «связаться».
+ * Включается один раз: функция setupBot (bot.gs) или setupReminders → «Выполнить».
+ * Необязательно в «Свойствах скрипта»: DIAG_ADDRESS — адрес центра (рус.), DIAG_ADDRESS_UZ — адрес (узб.),
+ * их увидят записавшиеся на офлайн-диагностику.
  */
 
 // ===== Расписание диагностики (меняйте здесь) =====
@@ -49,6 +62,9 @@ var DIAG = {
 var DIAG_SHEET = "Диагностика";
 var TZ_OFFSET_H = 5;          // Ташкент, UTC+5
 var WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+var LEAD_LIMIT = 3;           // не больше стольких заявок в час с одного аккаунта Telegram
+var DIAG_HEAD = ["Время диагностики", "Имя", "Телефон", "Формат", "Возраст", "Город", "Комментарий", "Telegram", "ID",
+                 "Статус", "Создано", "Язык", "Код", "Напоминание за день", "Напоминание за 2 часа", "amoCRM", "Язык сообщений"];
 
 function handleLead(body) {
   var out;
@@ -64,30 +80,48 @@ function handleLead(body) {
 
 function saveLead_(body) {
   function f(k, n) { return String(body[k] || "").slice(0, n || 100); }
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty("BOT_TOKEN");
+
+  // Защита: заявка должна прийти из Telegram (проверяем подпись) — так никто не сможет засыпать amoCRM фейками
+  var init = token ? checkTelegramSignature_(String(body.init || ""), token) : null;   // функция из students.gs
+  if (!init || !init.user) return { ok: false, reason: "no_telegram" };
+  var tgUser = JSON.parse(init.user);
+  var uid = String(tgUser.id), user = String(tgUser.username || "").slice(0, 60);
+  // …и не чаще LEAD_LIMIT заявок в час с одного аккаунта
+  var cache = CacheService.getScriptCache(), ck = "lead_" + uid, cnt = Number(cache.get(ck) || 0);
+  if (cnt >= LEAD_LIMIT) return { ok: false, reason: "limit" };
+
   var kind = body.kind == "book" ? "book" : "quick";
   var name = f("name"), phone = f("phone", 30), fmt = f("fmt", 20), time = f("time", 20),
       age = f("age", 20), city = f("city", 50), msg = f("msg", 500), lvl = f("lvl", 20),
-      user = f("username", 60), uid = f("uid", 30), slot = f("slot", 20), lang = f("lang", 20);
+      slot = f("slot", 20), lang = f("lang", 20);
+  // Язык сообщений ученику: из приложения, иначе сохранённый в боте, иначе по языку диагностики
+  var ui = body.ui == "uz" || body.ui == "ru" ? body.ui : (botLang_(uid) || (/узб/i.test(lang) ? "uz" : "ru"));
+  if (name.trim().length < 2 || phone.replace(/\D/g, "").length < 9) return { ok: false, reason: "bad_form" };
   var ss = book_();
-  var slotDate = null, slotText = "";
+  var slotDate = null, slotText = "", code = "";
 
   // 0) Запись на конкретное время: проверяем, что время ещё свободно, и сразу занимаем его
   if (kind == "book") {
     slotDate = parseSlot_(slot);
     if (!slotDate) return { ok: false, reason: "bad_slot" };
+    code = Utilities.getUuid().replace(/-/g, "").slice(0, 12);
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
       var free = freeSlots_().some(function (d) { return d.date == slot.slice(0, 10) && d.slots.indexOf(slot.slice(11)) >= 0; });
       if (!free) return { ok: false, reason: "taken" };
       var dsh = diagSheet_(ss);
-      dsh.appendRow([slotDate, name, phone, fmt, age, city, msg, user ? "@" + user : "", uid, "Новая", new Date(), lang]);
+      dsh.appendRow([slotDate, name, phone, fmt, age, city, msg, user ? "@" + user : "", uid, "Новая", new Date(), lang,
+                     code, "", "", "", ui]);
       SpreadsheetApp.flush();
     } finally {
       lock.releaseLock();
     }
     slotText = slotLabel_(slotDate);
   }
+  cache.put(ck, String(cnt + 1), 3600);
 
   // 1) Сохраняем в лист «Заявки» той же таблицы
   var sh = ss.getSheetByName("Заявки") || ss.insertSheet("Заявки");
@@ -98,9 +132,7 @@ function saveLead_(body) {
                 kind == "book" ? "Запись на диагностику" : "Быстрая заявка", lang]);
 
   // 2) Присылаем менеджеру в Telegram
-  var props = PropertiesService.getScriptProperties();
-  var token = props.getProperty("BOT_TOKEN");
-  var chat  = props.getProperty("LEADS_CHAT_ID");
+  var chat = props.getProperty("LEADS_CHAT_ID");
   if (token && chat) {
     var text = (kind == "book" ? "🗓 Запись на диагностику: " + slotText + "\n\n" : "🔔 Быстрая заявка — перезвонить\n\n") +
       "👤 " + name + "\n" +
@@ -122,10 +154,24 @@ function saveLead_(body) {
   }
 
   // 3) Сделка + контакт + задача колл-центру в amoCRM
+  var leadId = null;
   try {
-    sendToAmo({ kind: kind, slot: slotDate, lang: lang, name: name, phone: phone, fmt: fmt, time: time, age: age, city: city, msg: msg, lvl: lvl, user: user });
+    leadId = sendToAmo({ kind: kind, slot: slotDate, lang: lang, name: name, phone: phone, fmt: fmt, time: time, age: age, city: city, msg: msg, lvl: lvl, user: user });
   } catch (err) {
     console.error("amoCRM: " + err);
+  }
+
+  // 4) Подтверждение ученику в бот + запоминаем его язык
+  try {
+    if (kind == "book") {
+      if (leadId) { var fr = diagFind_(code); if (fr) fr.sh.getRange(fr.row, 16).setValue(String(leadId)); }
+      sendDiagMsg_("booked", uid, ui, slotDate, fmt, code);
+    } else {
+      tg_("sendMessage", { chat_id: uid, parse_mode: "HTML", text: tx_(ui, "quickTitle") });
+    }
+    saveSub_(tgUser, ui, "");
+  } catch (err) {
+    console.error("confirm: " + err);
   }
 
   return { ok: true, slot: slotText };
@@ -135,7 +181,7 @@ function sendToAmo(d) {
   var props  = PropertiesService.getScriptProperties();
   var domain = String(props.getProperty("AMO_DOMAIN") || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   var token  = props.getProperty("AMO_TOKEN");
-  if (!domain || !token) return;
+  if (!domain || !token) return null;
   var base = "https://" + domain + "/api/v4";
   var headers = { Authorization: "Bearer " + token };
   var book = d.kind == "book" && d.slot;
@@ -167,7 +213,7 @@ function sendToAmo(d) {
   if (res.getResponseCode() >= 300) throw new Error(res.getResponseCode() + " " + res.getContentText().slice(0, 300));
   var created = JSON.parse(res.getContentText());
   var leadId = created && created[0] && created[0].id;
-  if (!leadId) return;
+  if (!leadId) return null;
 
   // Все ответы из анкеты — примечанием в сделке
   var note = (book ? "Запись на диагностику через Telegram-бота\nВремя: " + when : "Быстрая заявка из Telegram Mini App") +
@@ -196,7 +242,8 @@ function sendToAmo(d) {
     method: "post", contentType: "application/json", headers: headers,
     payload: JSON.stringify([task]), muteHttpExceptions: true
   });
-  if (tr.getResponseCode() >= 300) throw new Error("task " + tr.getResponseCode() + " " + tr.getContentText().slice(0, 300));
+  if (tr.getResponseCode() >= 300) console.error("amo task " + tr.getResponseCode() + " " + tr.getContentText().slice(0, 300));
+  return leadId;
 }
 
 // ===== Время и слоты (всё считается по Ташкенту, UTC+5) =====
@@ -280,9 +327,13 @@ function book_() {
 function diagSheet_(ss) {
   var sh = ss.getSheetByName(DIAG_SHEET) || ss.insertSheet(DIAG_SHEET);
   if (sh.getLastRow() == 0) {
-    sh.appendRow(["Время диагностики", "Имя", "Телефон", "Формат", "Возраст", "Город", "Комментарий", "Telegram", "ID", "Статус", "Создано", "Язык"]);
+    sh.appendRow(DIAG_HEAD);
     sh.getRange("A:A").setNumberFormat("dd.MM.yyyy HH:mm");
     sh.setFrozenRows(1);
+  } else {
+    // Старый лист: дописываем новые заголовки (Код, Напоминания, amoCRM, Язык сообщений)
+    var h = sh.getRange(1, 1, 1, DIAG_HEAD.length).getValues()[0];
+    for (var i = 0; i < DIAG_HEAD.length; i++) if (!h[i]) sh.getRange(1, i + 1).setValue(DIAG_HEAD[i]);
   }
   return sh;
 }
@@ -341,4 +392,181 @@ function amoCreateStage() {
   }
   props.setProperty("AMO_STATUS_ID", String(id));
   console.log("Этап «" + NAME + "» в воронке «" + pipe.name + "»: ID " + id + " — сохранён в AMO_STATUS_ID");
+}
+
+// ===== Подтверждение записи и напоминания о диагностике =====
+
+/** Ищет запись на листе «Диагностика» по коду. Возвращает { sh, row, r } или null. */
+function diagFind_(code) {
+  if (!code) return null;
+  var sh = book_().getSheetByName(DIAG_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, DIAG_HEAD.length).getValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][12]) == String(code)) return { sh: sh, row: i + 2, r: v[i] };
+  return null;
+}
+
+/** «среда, 17.12 в 10:00» / «chorshanba, 17.12, soat 10:00» */
+function whenText_(dt, lang) {
+  var p = tashParts_(dt);
+  return tx_(lang, "wd")[p.wd] + ", " + pad_(p.d) + "." + pad_(p.m + 1) + tx_(lang, "at") + pad_(p.hh) + ":" + pad_(p.mm);
+}
+
+/** Сообщение ученику: type = "booked" (сразу после записи), "r24" (за день), "r2" (за 2 часа). */
+function sendDiagMsg_(type, uid, lang, slotDate, fmt, code) {
+  if (!/^\d+$/.test(String(uid))) return { ok: false };
+  lang = lang == "uz" ? "uz" : "ru";
+  var p = tashParts_(slotDate), props = PropertiesService.getScriptProperties();
+  var online = /онлайн|online/i.test(String(fmt));
+  var address = props.getProperty(lang == "uz" ? "DIAG_ADDRESS_UZ" : "DIAG_ADDRESS") || props.getProperty("DIAG_ADDRESS") || "";
+  var fmtName = online ? tx_(lang, "fmtOnline") : (fmt ? tx_(lang, "fmtOffline") : "");
+  var head = type == "booked" ? tx_(lang, "bookedTitle")
+           : type == "r24" ? tx_(lang, "remind24")
+           : tx_(lang, "remind2", { time: pad_(p.hh) + ":" + pad_(p.mm) });
+  var lines = [head, "", tx_(lang, "when", { when: whenText_(slotDate, lang) })];
+  if (fmtName) lines.push(tx_(lang, "fmt", { fmt: fmtName }));
+  if (type == "booked") lines.push(tx_(lang, "duration"));
+  if (online) lines.push(tx_(lang, "online"));
+  else if (address) lines.push(tx_(lang, "address", { address: escapeHtml_(address) }));
+  lines.push("", type == "booked" ? tx_(lang, "bookedText") : tx_(lang, "remindAsk"));
+  return tg_("sendMessage", {
+    chat_id: uid, parse_mode: "HTML", text: lines.join("\n"),
+    reply_markup: { inline_keyboard: [[
+      { text: tx_(lang, "btnOk"), callback_data: "dg:ok:" + code },
+      { text: tx_(lang, "btnMove"), callback_data: "dg:mv:" + code }
+    ]]}
+  });
+}
+
+/** Запускается сам каждые 15 минут: отправляет напоминания за день и за 2 часа. */
+function diagReminders() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    var sh = book_().getSheetByName(DIAG_SHEET);
+    if (!sh || sh.getLastRow() < 2) return;
+    diagSheet_(book_());
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, DIAG_HEAD.length).getValues();
+    var now = Date.now(), H = 3600000, sent = 0;
+    for (var i = 0; i < rows.length && sent < 50; i++) {
+      var r = rows[i], slot = r[0], uid = String(r[8]).trim(), row = i + 2;
+      if (!(slot instanceof Date) || !/^\d+$/.test(uid)) continue;
+      if (/отмен|cancel/i.test(String(r[9]))) continue;
+      var t = slot.getTime(), left = t - now;
+      if (left <= 0 || left > 25 * H) continue;
+      var created = r[10] instanceof Date ? r[10].getTime() : 0;
+      var lang = r[16] == "uz" || r[16] == "ru" ? r[16] : (botLang_(uid) || (/узб/i.test(String(r[11])) ? "uz" : "ru"));
+      var code = String(r[12] || "");
+      if (!code) { code = Utilities.getUuid().replace(/-/g, "").slice(0, 12); sh.getRange(row, 13).setValue(code); }
+      var type = "";
+      // за день: если до диагностики ≤ 24 ч, но > 3 ч, и записались заранее (а не только что)
+      if (!r[13] && left <= 24 * H && left > 3 * H && t - created > 20 * H) type = "r24";
+      // за 2 часа: если записались больше чем за 3 часа до диагностики
+      else if (!r[14] && left <= 2 * H && t - created > 3 * H) type = "r2";
+      if (!type) continue;
+      var res = sendDiagMsg_(type, uid, lang, slot, r[3], code);
+      var mark = (res && res.ok ? "✓ " : "не доставлено ") + Utilities.formatDate(new Date(), "Asia/Tashkent", "dd.MM HH:mm");
+      sh.getRange(row, type == "r24" ? 14 : 15).setValue(mark);
+      sent++;
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Включает напоминания: запуск diagReminders каждые 15 минут. Повторный запуск не создаёт дублей. */
+function setupReminders() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() == "diagReminders") ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("diagReminders").timeBased().everyMinutes(15).create();
+  console.log("Напоминания о диагностике включены: проверка каждые 15 минут.");
+}
+
+/** Кнопки «Приду» / «Перенести» под подтверждением и напоминаниями. Вызывается из bot.gs. */
+function handleDiagCallback_(cq) {
+  var parts = String(cq.data).split(":"), act = parts[1], code = parts[2];
+  var uid = String(cq.from && cq.from.id), chatId = cq.message && cq.message.chat && cq.message.chat.id;
+  var lang = botLang_(uid) || detectLang_(cq.from);
+  var f, status = "";
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    f = diagFind_(code);
+    if (!f || String(f.r[8]) != uid || /отмен|cancel/i.test(String(f.r[9]))) f = null;
+    else if (f.r[0] instanceof Date && f.r[0].getTime() < Date.now()) status = "past";
+    else {
+      status = act == "ok" ? "Подтвердил в боте" : "Отмена — перенос";
+      f.sh.getRange(f.row, 10).setValue(status);
+      SpreadsheetApp.flush();
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  if (!f || status == "past") {
+    tg_("answerCallbackQuery", { callback_query_id: cq.id, text: tx_(lang, f ? "past" : "gone"), show_alert: true });
+    if (chatId) tg_("editMessageReplyMarkup", { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+    return;
+  }
+  tg_("answerCallbackQuery", { callback_query_id: cq.id });
+  if (chatId) tg_("editMessageReplyMarkup", { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+
+  var r = f.r, when = r[0] instanceof Date ? slotLabel_(r[0]) : String(r[0]);
+  if (act == "ok") {
+    tg_("sendMessage", { chat_id: uid, text: tx_(lang, "okReply") });
+  } else {
+    tg_("sendMessage", { chat_id: uid, text: tx_(lang, "moveReply"),
+      reply_markup: { inline_keyboard: [[{ text: tx_(lang, "btnNewTime"), web_app: { url: leadUrl_(lang) } }]] } });
+  }
+
+  // Менеджеру в Telegram
+  var props = PropertiesService.getScriptProperties(), mchat = props.getProperty("LEADS_CHAT_ID");
+  var info = "👤 " + r[1] + "\n📞 " + r[2] + "\n🗓 " + when + (r[7] ? "\n✈️ " + r[7] : "");
+  if (mchat) tg_("sendMessage", { chat_id: mchat, text: (act == "ok"
+    ? "✅ Подтвердил(а) приход на диагностику\n\n"
+    : "🔁 Просит перенести диагностику. Время освобождено, ученику отправлена кнопка выбора нового времени.\n\n") + info });
+
+  // amoCRM: примечание, а при переносе ещё и задача колл-центру
+  try {
+    var leadId = String(r[15] || "");
+    if (leadId) {
+      amoCall_("/leads/" + leadId + "/notes", [{ note_type: "common", params: { text: act == "ok"
+        ? "Ученик подтвердил в боте, что придёт на диагностику " + when
+        : "Ученик нажал в боте «Перенести» диагностику " + when + ". Время освобождено." } }]);
+      if (act != "ok") {
+        var cc = Number(props.getProperty("AMO_CALLCENTER_USER_ID"));
+        var task = { entity_id: Number(leadId), entity_type: "leads", task_type_id: 1,
+          complete_till: Math.floor(taskDeadline_("quick", null, new Date()).getTime() / 1000),
+          text: "Ученик просит перенести диагностику (" + when + "). Позвонить и подобрать новое время: " + r[1] + ", " + r[2] + "." };
+        if (cc) task.responsible_user_id = cc;
+        amoCall_("/tasks", [task]);
+      }
+    }
+  } catch (err) {
+    console.error("amo callback: " + err);
+  }
+}
+
+/** Короткий запрос в amoCRM (POST). Ничего не делает, если amoCRM не подключена. */
+function amoCall_(path, payload) {
+  var props  = PropertiesService.getScriptProperties();
+  var domain = String(props.getProperty("AMO_DOMAIN") || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  var token  = props.getProperty("AMO_TOKEN");
+  if (!domain || !token) return null;
+  var res = UrlFetchApp.fetch("https://" + domain + "/api/v4" + path, {
+    method: "post", contentType: "application/json", headers: { Authorization: "Bearer " + token },
+    payload: JSON.stringify(payload), muteHttpExceptions: true
+  });
+  if (res.getResponseCode() >= 300) console.error("amo " + path + ": " + res.getResponseCode() + " " + res.getContentText().slice(0, 300));
+  return res;
+}
+
+/** Для проверки: присылает ВАМ (по Telegram ID из TEST_UID) пример подтверждения на русском и узбекском.
+ *  Впишите свой Telegram ID в «Свойства скрипта» → TEST_UID (узнать: напишите боту @userinfobot). ДЕМО: запись не создаётся. */
+function testDiagMessage() {
+  var uid = PropertiesService.getScriptProperties().getProperty("TEST_UID");
+  if (!uid) { console.log("Добавьте свойство TEST_UID = ваш Telegram ID"); return; }
+  var slot = new Date(Date.now() + 26 * 3600000);
+  console.log(JSON.stringify(sendDiagMsg_("booked", uid, "ru", slot, "Офлайн", "demo")));
+  console.log(JSON.stringify(sendDiagMsg_("r24", uid, "uz", slot, "Онлайн", "demo")));
 }
