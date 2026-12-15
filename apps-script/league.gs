@@ -1,0 +1,233 @@
+/* ===== Лига, награды за XP, Speaking club, опрос и «Приведи друга» (файл league.gs) =====
+ *
+ * Что делает:
+ *  • Лига недели — общий рейтинг всех учеников по XP, набранным с понедельника (по Ташкенту).
+ *    Топ-3 получают значок в приложении. Имена показываются как «Имя Ф.».
+ *  • Награда — бесплатный Speaking club за 500 XP. Заявка пишется на лист «Награды»
+ *    и приходит в тот же Telegram-чат, что и заявки (LEADS_CHAT_ID).
+ *  • Speaking club — расписание берётся с листа «Speaking club» (его заполняет менеджер),
+ *    записи пишутся на лист «Speaking club — записи».
+ *  • Опрос (0–10) — ответы на листе «Опрос». Оценка 6 и ниже сразу приходит в чат заявок.
+ *  • Приведи друга — ссылка t.me/orientenglish_bot?start=ref_<ID>. Сколько друзей пришло,
+ *    считается по листу «Подписчики» (колонка «Источник»). В заявке друга менеджер видит, кто его пригласил.
+ *
+ * Установка: 1) добавить этот файл; 2) в «Код» в doPost уже есть строка с LEAGUE_ACTIONS;
+ * 3) один раз запустить setupLeague (создаст листы); 4) новая версия развертывания.
+ * Ключи берутся из «Свойств скрипта»: BOT_TOKEN, LEADS_CHAT_ID (новых ключей не нужно).
+ */
+
+var LEAGUE_ACTIONS = ["xp", "league", "redeem", "nps", "sc", "scbook"];
+var REWARD_XP = 500;            // сколько стоит бесплатный Speaking club
+var XP_FIRST_MAX = 5000;        // сколько XP принимаем при первой синхронизации (то, что набрано до лиги)
+var XP_HOUR_MAX = 1500;         // больше этого за час не засчитываем (защита от накрутки)
+var LEAGUE_SHEET = "Лига", REWARDS_SHEET = "Награды", NPS_SHEET = "Опрос";
+var SC_SHEET = "Speaking club", SC_BOOK_SHEET = "Speaking club — записи";
+
+/** Запустить один раз: создаёт листы с заголовками и пример расписания (помечен как ДЕМО). */
+function setupLeague() {
+  leagueSheet_(); rewardsSheet_(); npsSheet_(); scBookSheet_();
+  var sh = scSheet_();
+  if (sh.getLastRow() < 2) {
+    var d = new Date(Date.now() + 3 * 864e5);
+    sh.appendRow([Utilities.formatDate(d, "Asia/Tashkent", "yyyy-MM-dd"), "19:00", "ДЕМО: Travel stories", 6, "Teacher", "ДЕМО — удалите эту строку и впишите настоящее расписание"]);
+  }
+  console.log("Готово: листы «Лига», «Награды», «Опрос», «Speaking club», «Speaking club — записи»");
+}
+
+function handleLeague(d) {
+  var out;
+  try {
+    var u = leagueUser_(d.init);
+    if (!u) out = { ok: false, reason: "no_telegram" };
+    else if (d.action == "xp") out = leagueXp_(u, Number(d.xp) || 0);
+    else if (d.action == "league") out = leagueTop_(u);
+    else if (d.action == "redeem") out = leagueRedeem_(u, d);
+    else if (d.action == "nps") out = leagueNps_(u, d);
+    else if (d.action == "sc") out = { ok: true, list: scList_(u.id) };
+    else if (d.action == "scbook") out = scBook_(u, d);
+    else out = { ok: false, reason: "action" };
+  } catch (err) {
+    console.error("league: " + err);
+    out = { ok: false, reason: "error" };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- Кто пишет: проверяем подпись Telegram ---------- */
+function leagueUser_(raw) {
+  var token = PropertiesService.getScriptProperties().getProperty("BOT_TOKEN");
+  var f = token ? checkTelegramSignature_(String(raw || ""), token) : null;   // функция из students.gs
+  if (!f || !f.user) return null;
+  var t = JSON.parse(f.user), ln = String(t.last_name || "").trim();
+  return {
+    id: String(t.id),
+    short: (String(t.first_name || "").trim() + (ln ? " " + ln.charAt(0).toUpperCase() + "." : "")).slice(0, 40) || "—",
+    full: ((t.first_name || "") + " " + (t.last_name || "")).trim().slice(0, 80),
+    username: String(t.username || "").slice(0, 60)
+  };
+}
+
+/* ---------- Листы ---------- */
+function mkSheet_(name, head) {
+  var ss = book_(), sh = ss.getSheetByName(name);   // book_() — из leads.gs
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight("bold"); }
+  return sh;
+}
+function leagueSheet_() { return mkSheet_(LEAGUE_SHEET, ["Telegram ID", "Имя", "XP всего", "Неделя", "XP на начало недели", "Потрачено XP", "Обновлено"]); }
+function rewardsSheet_() { return mkSheet_(REWARDS_SHEET, ["Дата", "Telegram ID", "Имя", "Username", "Награда", "XP", "Занятие", "Статус"]); }
+function npsSheet_() { return mkSheet_(NPS_SHEET, ["Дата", "Telegram ID", "Имя", "Username", "Оценка 0–10", "Комментарий"]); }
+function scSheet_() { return mkSheet_(SC_SHEET, ["Дата (ГГГГ-ММ-ДД)", "Время", "Тема", "Мест", "Ведущий", "Комментарий"]); }
+function scBookSheet_() { return mkSheet_(SC_BOOK_SHEET, ["Дата записи", "Занятие", "Тема", "Telegram ID", "Имя", "Username", "Оплата"]); }
+
+/** Понедельник текущей недели по Ташкенту, например "2026-12-14". */
+function weekKey_() {
+  var t = new Date(Date.now() + 5 * 3600000), wd = (t.getUTCDay() + 6) % 7;
+  var m = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - wd));
+  return Utilities.formatDate(m, "UTC", "yyyy-MM-dd");
+}
+function sheetDate_(v) { return v instanceof Date ? Utilities.formatDate(v, "Asia/Tashkent", "yyyy-MM-dd") : String(v || "").trim(); }
+function sheetTime_(v) { return v instanceof Date ? Utilities.formatDate(v, "Asia/Tashkent", "HH:mm") : String(v || "").trim(); }
+
+/** Находит или создаёт строку ученика. Возвращает {row, v:[...7]} и переводит неделю, если началась новая. */
+function leagueRow_(sh, u) {
+  var n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [], wk = weekKey_();
+  for (var i = 0; i < data.length; i++) if (String(data[i][0]) == u.id) {
+    var v = data[i];
+    if (sheetDate_(v[3]) != wk) { v[3] = wk; v[4] = Number(v[2]) || 0; }
+    v[1] = u.short;
+    return { row: i + 2, v: v, isNew: false };
+  }
+  return { row: sh.getLastRow() + 1, v: [u.id, u.short, 0, wk, 0, 0, new Date()], isNew: true };
+}
+
+/* ---------- XP ---------- */
+function leagueXp_(u, xp) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = leagueSheet_(), r = leagueRow_(sh, u), old = Number(r.v[2]) || 0;
+    if (xp > old) {
+      var add = xp - old;
+      if (r.isNew) { add = Math.min(add, XP_FIRST_MAX); r.v[4] = add; }   // старые XP не идут в недельную лигу
+      else {
+        var cache = CacheService.getScriptCache(), ck = "xph_" + u.id, used = Number(cache.get(ck) || 0);
+        add = Math.max(0, Math.min(add, XP_HOUR_MAX - used));
+        cache.put(ck, String(used + add), 3600);
+      }
+      r.v[2] = old + add;
+    }
+    r.v[6] = new Date();
+    sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
+    return { ok: true, total: Number(r.v[2]) };
+  } finally { lock.releaseLock(); }
+}
+
+function leagueTop_(u) {
+  var sh = leagueSheet_(), n = sh.getLastRow() - 1, wk = weekKey_();
+  var data = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [];
+  var rows = data.map(function (v) {
+    var w = sheetDate_(v[3]) == wk ? (Number(v[2]) || 0) - (Number(v[4]) || 0) : 0;
+    return { id: String(v[0]), n: String(v[1]), w: w, total: Number(v[2]) || 0, spent: Number(v[5]) || 0 };
+  }).filter(function (x) { return x.w > 0 || x.id == u.id; });
+  rows.sort(function (a, b) { return b.w - a.w; });
+  var me = null, rank = 0;
+  for (var i = 0; i < rows.length; i++) if (rows[i].id == u.id) { me = rows[i]; rank = me.w > 0 ? i + 1 : 0; }
+  return {
+    ok: true, week: wk,
+    top: rows.filter(function (x) { return x.w > 0; }).slice(0, 10).map(function (x) { return { n: x.n, w: x.w, me: x.id == u.id }; }),
+    me: { rank: rank, w: me ? me.w : 0, total: me ? me.total : 0, balance: me ? me.total - me.spent : 0, invited: invitedCount_(u.id) },
+    price: REWARD_XP,
+    players: rows.filter(function (x) { return x.w > 0; }).length
+  };
+}
+
+/* ---------- Награда: бесплатный Speaking club за 500 XP ---------- */
+function leagueRedeem_(u, d) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var slotTxt = "";
+  try {
+    var sh = leagueSheet_(), r = leagueRow_(sh, u), bal = (Number(r.v[2]) || 0) - (Number(r.v[5]) || 0);
+    if (r.isNew || bal < REWARD_XP) return { ok: false, reason: "balance", balance: Math.max(0, bal) };
+    var s = d.slot ? scFind_(String(d.slot), u.id) : null;
+    if (d.slot && !s) return { ok: false, reason: "slot" };
+    if (s && s.left <= 0) return { ok: false, reason: "full" };
+    if (s && s.mine) return { ok: false, reason: "already" };
+    r.v[5] = (Number(r.v[5]) || 0) + REWARD_XP; r.v[6] = new Date();
+    sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
+    if (s) { slotTxt = s.date + " " + s.time + " · " + s.topic; scBookSheet_().appendRow([new Date(), s.date + " " + s.time, s.topic, u.id, u.full, u.username ? "@" + u.username : "", "500 XP"]); }
+    rewardsSheet_().appendRow([new Date(), u.id, u.full, u.username ? "@" + u.username : "", "Бесплатный Speaking club", REWARD_XP, slotTxt || "выберет с менеджером", "Новая"]);
+  } finally { lock.releaseLock(); }
+  leagueNotify_("🎁 Награда за XP: бесплатный Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🆔 " + u.id +
+    "\n🗓 " + (slotTxt || "занятие не выбрано — свяжитесь с учеником") + "\n💎 Списано " + REWARD_XP + " XP");
+  return { ok: true, slot: slotTxt };
+}
+
+/* ---------- Speaking club: расписание и запись ---------- */
+function scList_(uid) {
+  var sh = scSheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  var bsh = scBookSheet_(), bn = bsh.getLastRow() - 1, books = bn > 0 ? bsh.getRange(2, 2, bn, 3).getValues() : [];
+  var today = Utilities.formatDate(new Date(), "Asia/Tashkent", "yyyy-MM-dd");
+  return sh.getRange(2, 1, n, 5).getValues().map(function (v) {
+    var date = sheetDate_(v[0]), time = sheetTime_(v[1]), key = date + " " + time;
+    var taken = books.filter(function (b) { return String(b[0]) == key; });
+    return { key: key, date: date, time: time, topic: String(v[2] || ""), lead: String(v[4] || ""),
+             left: Math.max(0, (Number(v[3]) || 6) - taken.length), mine: taken.some(function (b) { return String(b[2]) == String(uid); }) };
+  }).filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x.date) && x.date >= today; })
+    .sort(function (a, b) { return a.key < b.key ? -1 : 1; }).slice(0, 12);
+}
+function scFind_(key, uid) { return scList_(uid || "").filter(function (x) { return x.key == key; })[0] || null; }
+
+function scBook_(u, d) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var s;
+  try {
+    s = scList_(u.id).filter(function (x) { return x.key == String(d.slot || ""); })[0];
+    if (!s) return { ok: false, reason: "slot" };
+    if (s.mine) return { ok: false, reason: "already" };
+    if (s.left <= 0) return { ok: false, reason: "full" };
+    scBookSheet_().appendRow([new Date(), s.key, s.topic, u.id, u.full, u.username ? "@" + u.username : "", "обычная запись"]);
+  } finally { lock.releaseLock(); }
+  leagueNotify_("🗣 Запись на Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🗓 " + s.key + " · " + s.topic);
+  return { ok: true };
+}
+
+/* ---------- Опрос удовлетворённости ---------- */
+function leagueNps_(u, d) {
+  var score = Math.max(0, Math.min(10, Math.round(Number(d.score))));
+  if (isNaN(score)) return { ok: false, reason: "score" };
+  var c = CacheService.getScriptCache();
+  if (c.get("nps_" + u.id)) return { ok: true };    // не чаще раза в сутки
+  c.put("nps_" + u.id, "1", 86400);
+  var note = String(d.comment || "").slice(0, 500);
+  npsSheet_().appendRow([new Date(), u.id, u.full, u.username ? "@" + u.username : "", score, note]);
+  if (score <= 6) leagueNotify_("⚠️ Низкая оценка в опросе: " + score + "/10\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + (note ? "\n💬 " + note : "") + "\nСвяжитесь с учеником.");
+  return { ok: true };
+}
+
+/* ---------- Приведи друга ---------- */
+function invitedCount_(uid) {
+  var sh = book_().getSheetByName(SUBS_SHEET);   // SUBS_SHEET — из bot.gs («Подписчики»)
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var key = "ref_" + uid;
+  return sh.getRange(2, 5, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return String(r[0]) == key; }).length;
+}
+/** Строка для заявки: кто пригласил этого человека (используется в leads.gs). */
+function refLine_(uid) {
+  try {
+    var sh = book_().getSheetByName(SUBS_SHEET);
+    if (!sh) return "";
+    var r = subsRow_(sh, uid); if (r < 0) return "";
+    var src = String(sh.getRange(r, 5).getValue()), m = src.match(/^ref_(\d+)$/);
+    if (!m) return "";
+    var ir = subsRow_(sh, m[1]), who = ir > 0 ? sh.getRange(ir, 2, 1, 2).getValues()[0] : ["", ""];
+    return "🤝 Пригласил друг: " + (who[0] || "ID " + m[1]) + (who[1] ? " " + who[1] : "") + "\n";
+  } catch (e) { return ""; }
+}
+
+function leagueNotify_(text) {
+  var p = PropertiesService.getScriptProperties(), token = p.getProperty("BOT_TOKEN"), chat = p.getProperty("LEADS_CHAT_ID");
+  if (!token || !chat) return;
+  UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+    method: "post", contentType: "application/json", payload: JSON.stringify({ chat_id: chat, text: text }), muteHttpExceptions: true
+  });
+}
