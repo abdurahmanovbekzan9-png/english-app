@@ -2,13 +2,13 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>English Trainer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#F4F1EC;--card:#fff;--p:#E8B86D;--pd:#B8873A;--t:#1E1E1E;--s:#6F6B66;--ok:#4E9A6A;--bad:#D9675F;--ac:#E8B86D;--line:#E7E2DA;--soft:#F7EEDD;--okbg:#E6F2EA;--badbg:#FBE7E5;--hl:#F6E3B8;--dash:#D8CFC2;--slot:#FAF7F2;--nav:#1C1C1B;--navt:#9A968F;--dis:#DED8CF}
 html.dk{--bg:#141414;--card:#1F1F1E;--pd:#E8B86D;--t:#F2F0EC;--s:#A19E98;--line:#33322F;--soft:#33291A;--okbg:#1C3324;--badbg:#3A1F1D;--hl:#5A4520;--dash:#4A4741;--slot:#232321;--nav:#0B0B0B;--dis:#3A3936}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--t);font-family:"Manrope",-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:"Inter",-apple-system,"Segoe UI",Roboto,sans-serif}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 110px)}
 h1{font-size:26px;font-weight:800;letter-spacing:-.3px;margin:4px 0 14px}h2{font-size:18px;font-weight:700;margin:22px 0 10px}p{color:var(--s);margin:4px 0}
@@ -94,60 +94,6 @@ html.hb,html.hb body{background:#141414}
 .lgn .msg{border-radius:18px;padding:14px 16px;margin:18px 0 0;font-size:15px;line-height:1.4}.lgn .msg.bad{background:rgba(217,103,95,.12);border:1px solid rgba(217,103,95,.4);color:#F2C9C5}.lgn .msg.ok{background:rgba(78,154,106,.14);border:1px solid rgba(78,154,106,.45);color:#CFE8D7}.lgn .msg.inf{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#D9D5CE}
 .lgn .steps{margin:22px 0 6px;display:grid;gap:12px}.lgn .steps div{display:flex;gap:12px;align-items:center;color:#D9D5CE;font-size:15px}.lgn .steps span{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(232,184,109,.15);color:#E8B86D;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
 
-/* ===== Фирменный стиль Orient English Express (цвета из логотипа) ===== */
-:root{--g1:#DBA235;--g2:#EDD796;--g3:#E9BD7B;--blue:#3E67B1;--sky:#5FB4D6;--grn:#20B887;--grad:linear-gradient(100deg,#DBA235 0%,#EDD796 50%,#E9BD7B 100%);--ok:#1E9E74;--okbg:#E3F5EE}
-html.dk{--ok:#2FC495;--okbg:#14322A}
-:root{--gradt:linear-gradient(100deg,#B07A17 0%,#CF9A35 50%,#B9843A 100%)}html.dk{--gradt:var(--grad)}
-.btn{background:var(--grad);background-size:170% 100%;background-position:0 0;transition:background-position .45s,transform .1s}
-.btn:active{background-position:100% 0}.btn.sec{background:transparent}.btn:disabled{background:var(--dis)}
-.chip.on,.lf .ac.on,.lf .go{background:var(--grad)}.fab{background:var(--grad)}
-.bar i{background:linear-gradient(90deg,var(--g1),var(--g2))}
-.card .ic,.wc .ic{background:linear-gradient(135deg,rgba(219,162,53,.16),rgba(95,180,214,.12))}
-.card{transition:transform .12s,box-shadow .2s}.card:active{box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.hero{position:relative;overflow:hidden;background:radial-gradient(circle at 105% -5%,rgba(95,180,214,.28),transparent 42%),radial-gradient(circle at -10% 115%,rgba(32,184,135,.18),transparent 45%),radial-gradient(circle at 75% 25%,rgba(232,184,109,.16),transparent 55%),#1C1C1B}
-.hero:after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--blue),var(--sky) 35%,var(--grn) 60%,var(--g1))}
-.wl h1 em,.wl .ey,.gt small,.wl .stats b{background:var(--gradt);-webkit-background-clip:text;background-clip:text;color:transparent!important}
-.gl,.hero h1 em{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important}
-.nav button.on{background:linear-gradient(135deg,rgba(219,162,53,.22),rgba(237,215,150,.10))}
-/* Логотип: значок-поезд и надпись */
-.mk{flex:none;width:42px;height:42px;border-radius:14px;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}.mk img{width:38px;height:auto;display:block}
-.wm{height:20px;width:auto;display:block}.wm-d{display:none}html.dk .wm-l{display:none}html.dk .wm-d{display:block}
-.hero .wm-l{display:none}.hero .wm-d{display:block}
-.brand{min-width:0}.hero .hd .brand{flex:1}
-/* Заставка при загрузке */
-.spl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;background:var(--bg);z-index:20;transition:opacity .35s}
-.spl img{width:190px;height:auto}.spl .lgd{display:none}html.dk .spl .lgl{display:none}html.dk .spl .lgd{display:block}
-.spl .ln{width:150px;height:4px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
-.spl .ln i{position:absolute;top:0;bottom:0;width:45%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--grn),var(--g1));animation:sl 1.1s ease-in-out infinite}
-@keyframes sl{0%{left:-45%}100%{left:100%}}.spl.out{opacity:0;pointer-events:none}
-/* Плавное появление экранов */
-@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#app.enter>*:not(.nav){animation:fu .34s cubic-bezier(.2,.7,.2,1) both}
-#app.enter>*:nth-child(2){animation-delay:.04s}#app.enter>*:nth-child(3){animation-delay:.08s}#app.enter>*:nth-child(4){animation-delay:.12s}#app.enter>*:nth-child(5){animation-delay:.16s}#app.enter>*:nth-child(n+6){animation-delay:.2s}
-@media (prefers-reduced-motion:reduce){#app.enter>*{animation:none!important}.spl .ln i{animation:none}}
-/* Профиль */
-.pf{text-align:center;padding:8px 0 4px}
-.av2{width:92px;height:92px;margin:4px auto 12px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,var(--blue),var(--sky),var(--grn),var(--g1),var(--g2),var(--blue))}
-.av2 span{width:100%;height:100%;border-radius:50%;background:var(--card);border:3px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:var(--pd)}
-.lvc{background:var(--nav);color:#F2F0EC;border-radius:22px;padding:16px;margin:16px 0 4px;text-align:left;position:relative;overflow:hidden}
-.lvc:before{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(95,180,214,.25),transparent 70%)}
-.lvc .row b{font-size:17px}.lvc .row span{color:#B9B4AC;font-size:13px;font-weight:600}.lvc .bar{background:rgba(255,255,255,.1);margin-top:10px;height:8px}
-.lvc small{display:block;color:#B9B4AC;font-size:12px;margin-top:8px}
-.ls{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
-.li{display:flex;align-items:center;gap:12px;width:100%;padding:15px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--t);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
-.li:first-child{border-top:0}.li:active{background:var(--slot)}.li .ic2{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--pd)}
-.li .ic2 svg.i{width:19px;height:19px}.li em{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%;font-style:normal;color:var(--s);font-weight:500;font-size:14px}.li .chev{color:var(--s);width:18px;height:18px}
-/* Экран приветствия и входа: светлая тема (тёмная остаётся как была) */
-html:not(.dk) .wl{color:var(--t)}html:not(.dk) .wl h1,html:not(.dk) .wl .lead2,html:not(.dk) .gt b{color:var(--t)}
-html:not(.dk) .wl .lead2+p,html:not(.dk) .wl p,html:not(.dk) .wl .stats span{color:var(--s)}
-html:not(.dk) .gt b em{color:#B07A17}html:not(.dk) .gt{background:#fff;border-color:rgba(219,162,53,.45);box-shadow:0 6px 20px rgba(160,120,50,.10)}
-html:not(.dk) .wl .stats div{background:#fff;border-color:var(--line)}
-html:not(.dk) .wl .btn.sec{color:var(--t);border-color:var(--t)}
-html:not(.dk) .lgn .steps div{color:var(--t)}html:not(.dk) .lgn .msg.inf{background:var(--card);border-color:var(--line);color:var(--t)}
-html:not(.dk) .lgn .msg.bad{background:var(--badbg);color:#8A2F28}html:not(.dk) .lgn .msg.ok{background:var(--okbg);color:#145C45}
-html:not(.dk) .wl .x{background:var(--card)!important;border-color:var(--line)!important;color:var(--t)!important}
-.wl .top2 .lgb{margin-left:auto}
-
 /* Новости и акции из Telegram-канала */
 .nwh{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.nwh h2{margin:0}
 .lk2{border:0;background:none;color:var(--pd);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;display:inline-flex;align-items:center;gap:4px}.lk2 svg.i{width:16px;height:16px}
@@ -161,6 +107,117 @@ html:not(.dk) .wl .x{background:var(--card)!important;border-color:var(--line)!i
 .nwx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;margin-top:4px;white-space:pre-line}
 .sk{background:linear-gradient(90deg,var(--line) 25%,var(--slot) 50%,var(--line) 75%);background-size:200% 100%;animation:shm 1.2s infinite;border-radius:8px}@keyframes shm{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .nw.skel{cursor:default}.nw.skel .nwi{background:none}
+
+/* ===================== ТИХАЯ РОСКОШЬ =====================
+   Приглушённые цвета, заголовки с засечками, тонкие линии вместо карточек и теней.
+   Золото (--au) только точечно. Все цвета меняются здесь. */
+:root{--bg:#F4F0E8;--card:#FBF9F4;--p:#2A2824;--pd:#A07D45;--au:#A07D45;--t:#2A2824;--s:#8A847A;--ok:#5E7F62;--bad:#A65A4E;--ac:#A07D45;--line:#E0D9CD;--soft:#EDE7DC;--okbg:#E8ECE3;--badbg:#F3E6E1;--hl:#EADFC9;--dash:#CFC6B8;--slot:#F8F5EF;--nav:#F4F0E8;--navt:#8A847A;--dis:#E0D9CD;--inv:#F4F0E8;--serif:"Cormorant Garamond",Georgia,serif}
+html.dk{--bg:#161513;--card:#1D1B19;--p:#ECE6DB;--pd:#BF9E68;--au:#BF9E68;--t:#ECE6DB;--s:#8C857A;--ok:#8FAF8F;--bad:#C98474;--line:#2B2825;--soft:#24211E;--okbg:#1E2620;--badbg:#2A1D1A;--hl:#3A3122;--dash:#3A3631;--slot:#1A1917;--nav:#161513;--navt:#8C857A;--dis:#2B2825;--inv:#161513}
+html,body{font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
+#app{padding:calc(env(safe-area-inset-top,0px) + 22px) 24px calc(env(safe-area-inset-bottom,0px) + 110px)}
+h1{font-family:var(--serif);font-weight:500;font-size:36px;line-height:1.05;letter-spacing:-.005em;margin:6px 0 16px}
+h1 em,h1 i{font-style:italic;color:var(--au)}
+h2{font-family:"Inter",sans-serif;font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--t);margin:34px 0 12px}
+p{color:var(--s)}
+.ey{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--s);margin:0 0 10px}
+.hr{height:1px;background:var(--line);margin:26px 0 22px}
+/* шапка: надпись одним цветом и переключатель языка */
+.hd{display:flex;align-items:center;gap:12px;margin:0 0 6px;min-height:40px}
+.wm{display:block;width:124px;height:18px;background:var(--t);-webkit-mask:url(img/word-light.png) left center/contain no-repeat;mask:url(img/word-light.png) left center/contain no-repeat}
+.lgb{margin-left:auto;min-height:36px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--s);font-size:11px;font-weight:500;letter-spacing:.18em}.lgb b{color:var(--t);font-weight:600}
+/* карточки превращаются в строки с тонкими линиями */
+.card{background:none;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:-1px 0 0;border-radius:0;box-shadow:none;padding:17px 0;gap:14px;transition:opacity .15s}
+.card:active{transform:none;opacity:.6}
+.card .ic{width:auto;height:auto;min-width:22px;background:none!important;border-radius:0;color:var(--s);font-family:var(--serif);font-size:20px;font-weight:500;justify-content:flex-start}.card .ic svg.i{width:20px;height:20px;stroke-width:1.4}
+.card b{font-size:16px;font-weight:500}.card p{font-size:13px;margin-top:3px}
+.card:not(.off):not(.qa):after{content:"→";margin-left:auto;padding-left:10px;color:var(--au);font-size:17px}
+.card.bk:after{position:absolute;right:0;top:18px}.card.bk{position:relative;padding-right:24px}
+.card.gold{background:none;border-color:var(--line);color:var(--t)}.card.gold p{color:var(--s)}
+.lv{background:none;border:1px solid var(--line);color:var(--s);border-radius:2px;font-weight:500;letter-spacing:.06em}
+/* кнопки: графит, почти прямые углы, без теней */
+.btn{background:var(--t);color:var(--inv);border-radius:4px;box-shadow:none;font-weight:500;font-size:15px;letter-spacing:.04em;padding:17px}
+.btn:active{transform:none;opacity:.85}.btn.sec{background:transparent;color:var(--t);border:1px solid var(--t);padding:16px}
+.btn:disabled{background:var(--dis);color:var(--s);border-color:var(--dis)}
+.chip{border-radius:4px;background:var(--card);border-color:var(--line);font-weight:500}.chip.on{background:var(--t);border-color:var(--t);color:var(--inv)}.chip.on small{color:var(--inv)!important;opacity:.7}
+.x{border-color:var(--line);background:transparent}.x svg.i{stroke-width:1.4}
+.bar{height:2px;border-radius:0;background:var(--line)}.bar i{background:var(--au);border-radius:0}
+.top{margin-bottom:26px}.top h1{font-size:30px}
+.ru{font-family:var(--serif);font-size:26px;font-weight:500;line-height:1.2;color:var(--t)}
+.slot{border:1px dashed var(--dash);border-radius:4px;background:transparent;font-weight:500}.slot.full{border:1px solid var(--line);background:var(--card)}
+.pool{border-top:1px solid var(--line)}
+.sheet{border-radius:0;border-top:1px solid var(--line)}.sheet b{font-family:var(--serif);font-size:24px;font-weight:500}
+.foot{background:var(--bg)}
+.stat{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 4px}.stat b{font-family:var(--serif);font-weight:500;font-size:30px}.stat b svg.i{display:none}
+.grid{gap:0 20px}
+.in{border-radius:4px;background:var(--card)}.fcard{border-radius:6px;box-shadow:none}
+.rd{font-family:var(--serif);font-size:25px;line-height:1.6}.w{border-bottom:1px dotted var(--dash)}
+.fab{background:var(--t);color:var(--inv);box-shadow:none;border-radius:50%}
+.tag{background:none;border:1px solid var(--line);color:var(--s);border-radius:2px}
+.big{font-family:var(--serif);font-weight:500}
+.bk .ic{display:none}.bk .bar{height:2px;margin-top:12px}.card.bk:after{top:20px}.li:not(:has(em)):after{margin-left:auto}.stat p{font-size:12px;margin-top:6px}
+/* нижнее меню: только слова, активный пункт с золотой точкой */
+.nav{left:0;right:0;bottom:0;max-width:none;border-radius:0;background:var(--bg);border-top:1px solid var(--line);box-shadow:none;padding:12px 8px calc(env(safe-area-inset-bottom,0px) + 14px);gap:0}
+.nav button{padding:6px 2px;border-radius:0;gap:6px;color:var(--navt)}.nav button svg{display:none}
+.nav button.on{background:none;color:var(--t)}.nav small{font-size:12px;font-weight:500;letter-spacing:.04em}
+.nav button:after{content:"";width:4px;height:4px;border-radius:50%;background:transparent}.nav button.on:after{background:var(--au)}
+/* главная */
+.stl{display:flex}.stl div{flex:1;min-width:0}.stl div+div{border-left:1px solid var(--line);padding-left:16px}
+.stl b{display:block;font-family:var(--serif);font-weight:500;font-size:32px;line-height:1}.stl span{font-size:11px;color:var(--s);letter-spacing:.03em}
+.td{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0}
+.td small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--au)}
+.td b{display:block;font-family:var(--serif);font-size:27px;font-weight:500;line-height:1.15;margin:8px 0 4px}.td p{margin:0 0 18px;font-size:14px}
+.off-n{font-size:12px;color:var(--s);margin:16px 0 0}
+/* новости */
+.nwh{margin:34px 0 12px}.nwh h2{margin:0}
+.lk2{color:var(--s);font-weight:400;font-size:12px;border-bottom:1px solid var(--line);padding:0 0 1px;border-radius:0}.lk2 svg{display:none}
+.nwl{margin:0 -24px 6px;padding:0 24px 4px;scroll-padding:0 24px}
+.nw{width:82%;max-width:320px;border-radius:0;box-shadow:none;background:var(--card);border:1px solid var(--line)}
+.nw:active{transform:none;opacity:.8}
+.nwi{height:150px;background-color:var(--soft)}.nwi:not(.nwt){filter:saturate(.75)}
+.nwt{background:var(--soft)!important}.nwt img{display:none}.nwt:after{content:"Orient English Express";font-family:var(--serif);font-style:italic;font-size:22px;color:var(--s)}
+.play{width:42px;height:42px;margin:-21px 0 0 -21px;background:rgba(20,19,17,.35);border:1px solid rgba(255,255,255,.7)}.play svg.i{width:14px;height:14px}
+.nwb{padding:14px 16px 16px}.nwb small{color:var(--s);font-weight:400;letter-spacing:.04em}
+.nwx{font-family:var(--serif);font-size:19px;line-height:1.25;color:var(--t);margin-top:6px}
+.sk{background:linear-gradient(90deg,var(--line) 25%,var(--soft) 50%,var(--line) 75%);background-size:200% 100%;border-radius:0}
+/* заставка */
+.spl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:var(--bg);z-index:20;transition:opacity .4s}
+.spl .wm{width:180px;height:26px;-webkit-mask-position:center;mask-position:center}
+.spl .ln{width:120px;height:1px;background:var(--line);overflow:hidden;position:relative}.spl .ln i{position:absolute;top:0;bottom:0;width:40%;background:var(--au);animation:sl 1.2s ease-in-out infinite}
+@keyframes sl{0%{left:-40%}100%{left:100%}}.spl.out{opacity:0;pointer-events:none}
+/* плавное появление экранов */
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app.enter>*:not(.nav):not(.foot){animation:fu .45s cubic-bezier(.2,.7,.2,1) both}
+#app.enter>*:nth-child(2){animation-delay:.04s}#app.enter>*:nth-child(3){animation-delay:.08s}#app.enter>*:nth-child(4){animation-delay:.12s}#app.enter>*:nth-child(n+5){animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){#app.enter>*{animation:none!important}.spl .ln i{animation:none}}
+/* профиль */
+.pf{text-align:left;padding:0}
+.av2{width:64px;height:64px;margin:8px 0 16px;border-radius:50%;border:1px solid var(--au);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:30px;color:var(--t)}
+.pf h1{margin:0}.pf>p{margin:4px 0 0}
+.lvc{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:24px 0 0}
+.lvc .row b{font-family:var(--serif);font-size:24px;font-weight:500}.lvc .row span{color:var(--s);font-size:12px}.lvc .bar{margin-top:12px}.lvc small{display:block;color:var(--s);font-size:12px;margin-top:10px}
+.ls{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;width:100%;padding:17px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--t);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+.li .ic2,.li svg{display:none}.li:active{opacity:.6}.li em{margin-left:auto;font-style:normal;color:var(--s);font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}.li:after{content:"→";color:var(--au);margin-left:10px}.li em+*{display:none}
+/* экран приветствия и вход */
+html.hb,html.hb body{background:var(--bg)}
+.wl{color:var(--t);min-height:calc(100vh - 60px);padding-top:0;justify-content:flex-start}
+.wl .top2{display:flex;align-items:center;gap:10px;margin-bottom:56px}
+.wl .ey{color:var(--s);background:none;-webkit-text-fill-color:currentColor}
+.wl h1{font-size:52px;line-height:1;color:var(--t);margin:0 0 18px}.wl h1 em{display:block;color:var(--au);font-style:italic}
+.wl .lead2{color:var(--t);font-weight:500;font-size:16px}.wl .lead2+p,.wl p{color:var(--s)}
+.gt{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:none;padding:18px 0;margin:28px 0}
+.gt .sh{background:none;color:var(--au);border:1px solid var(--au);box-shadow:none;width:42px;height:42px}.gt .sh svg.i{width:18px;height:18px;stroke-width:1.4}
+.gt small{color:var(--au);letter-spacing:.18em;font-weight:500}.gt b{color:var(--t);font-weight:500}.gt b em{color:var(--au);font-style:normal}
+.wl .btn.sec{color:var(--t);border-color:var(--t)}
+.wl .stats{gap:0;margin-top:34px}.wl .stats div{border:0;border-left:1px solid var(--line);background:none;border-radius:0;padding:0 0 0 16px}.wl .stats div:first-child{border:0;padding-left:0}
+.wl .stats b{font-family:var(--serif);font-weight:500;font-size:34px;color:var(--t)}.wl .stats span{color:var(--s)}
+.wl .x{background:transparent!important;border-color:var(--line)!important;color:var(--t)!important}
+.lgn .steps div{color:var(--t)}.lgn .steps span{background:none;border:1px solid var(--au);color:var(--au);font-weight:500}
+.lgn .msg{border-radius:4px}.lgn .msg.inf{background:var(--card);border:1px solid var(--line);color:var(--t)}.lgn .msg.bad{background:var(--badbg);border-color:transparent;color:var(--bad)}.lgn .msg.ok{background:var(--okbg);border-color:transparent;color:var(--ok)}
+/* форма заявки */
+.lf{--lbg:#FBF9F4;--lt:#2A2824;--ls:#8A847A;--ll:#E0D9CD;--lin:#fff;--lg:#2A2824;--lgt:#F4F0E8;--lon:#F1ECE2;border-radius:12px 12px 0 0}
+.lf.dk{--lbg:#1D1B19;--lt:#ECE6DB;--ls:#8C857A;--ll:#2B2825;--lin:#161513;--lg:#ECE6DB;--lgt:#161513;--lon:#24211E}
+.lf h3{font-family:var(--serif);font-size:28px;font-weight:500}.lf .fi,.lf .ro{border-radius:4px}.lf .ac{border-radius:4px}.lf .go{border-radius:4px;font-weight:500;letter-spacing:.04em}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
 <script>
@@ -169,9 +226,11 @@ const API_URL="https://script.google.com/macros/s/AKfycbyzSfQkHh78EeNQYFWISRYqnA
 const tg=window.Telegram&&Telegram.WebApp; if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const ICONS={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',books:'<path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5A2.5 2.5 0 0 1 4 18.5"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',wo:'<rect x="3" y="4" width="7" height="6" rx="2"/><rect x="14" y="4" width="7" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',vo:'<path d="M3 19 8 5l5 14M5 14h6"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M21 12v7"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',up:'<path d="M7 17 17 7M8 7h9v9"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',flame:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"/>',star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',check:'<path d="M20 6 9 17l-5-5"/>',cards:'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',test:'<path d="m3 6 2 2 4-4M3 14l2 2 4-4M13 6h8M13 14h8"/>',link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',chev:'<path d="m9 6 6 6-6 6"/>',door:'<path d="M14 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/><path d="M10 17l5-5-5-5M15 12H3"/>',play:'<path d="M8 5v14l11-7z"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
 /* Логотип хранится в папке img рядом с index.html */
-const logo=()=>'<span class="mk"><img src="img/mark.png" alt="Orient English Express"></span>';
-const brand=()=>'<img class="wm wm-l" src="img/word-light.png" alt="Orient English Express"><img class="wm wm-d" src="img/word-dark.png" alt="">';
-function splash(on){let e=$("spl");if(on){if(e)return;e=document.createElement("div");e.id="spl";e.className="spl";e.innerHTML='<img class="lgl" src="img/logo-light.png" alt="Orient English Express"><img class="lgd" src="img/logo-dark.png" alt=""><div class="ln"><i></i></div>';document.body.appendChild(e)}else if(e){e.classList.add("out");setTimeout(()=>e.remove(),400)}}
+const logo=()=>'';
+const brand=()=>'<span class="wm" role="img" aria-label="Orient English Express"></span>';
+function splash(on){let e=$("spl");if(on){if(e)return;e=document.createElement("div");e.id="spl";e.className="spl";e.innerHTML=brand()+'<div class="ln"><i></i></div>';document.body.appendChild(e)}else if(e){e.classList.add("out");setTimeout(()=>e.remove(),450)}}
+/* Лёгкая вибрация телефона: "ok", "err" или "tap" */
+function hap(k){try{const h=tg&&tg.HapticFeedback;if(!h)return;k=="tap"?h.selectionChanged():h.notificationOccurred(k=="ok"?"success":"error")}catch(e){}}
 /* Плавное появление: анимация только при смене экрана, не при каждом нажатии внутри упражнения */
 let SIG="";function enterAnim(){const a=$("app"),f=a.firstElementChild,h=a.querySelector("h1");const s=tab+"|"+(f?f.className:"")+"|"+(h?h.textContent:"");if(s!==SIG){SIG=s;a.classList.remove("enter");void a.offsetWidth;a.classList.add("enter")}else a.classList.remove("enter")}
 function xpLv(x){let l=1,b=0;while(x>=b+l*100){b+=l*100;l++}return{l:l,cur:x-b,need:l*100}}
@@ -189,7 +248,7 @@ const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:
    Откуда берётся язык: ссылка из бота (?lang=uz) → прошлый выбор → язык Telegram → русский. */
 let LANG=(()=>{try{const m=/[?&]lang=(uz|ru)\b/.exec(location.search);if(m){localStorage.setItem("lang",m[1]);return m[1]}const v=localStorage.getItem("lang");if(v=="uz"||v=="ru")return v}catch(e){}return /^uz/i.test(U.language_code||"")?"uz":"ru"})();
 const T=(ru,uz)=>LANG=="uz"&&uz?uz:ru;
-const langBtn=()=>'<button class="lgb" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')" aria-label="Язык / Til">'+(LANG=="uz"?"🇷🇺 Русский":"🇺🇿 Oʻzbekcha")+'</button>';
+const langBtn=()=>'<button class="lgb" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')" aria-label="Язык / Til">'+(LANG=="uz"?"RU · <b>UZ</b>":"<b>RU</b> · UZ")+'</button>';
 function setLang(l){LANG=l=="uz"?"uz":"ru";try{localStorage.setItem("lang",LANG)}catch(e){}cloudSet("lang",LANG);
  const lf=document.querySelector(".lf");
  if(tab=="welcome")document.querySelector(".lgn")?studentLogin():welcome();else if(tab=="home"||tab=="profile")view();
@@ -231,8 +290,8 @@ async function load(){
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
-function nav(){syncBack();const t=[["home","home",T("Главная","Asosiy"),"tab='home';view()"],["books","books",T("Книги","Kitoblar"),"books()"],["wo","wo","Word Order","setup()"],["vo","vo",T("Слова","Soʻzlar"),"words()"],["profile","user",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="'+x[3]+'">'+I(x[1])+'<small>'+x[2]+'</small></button>').join("")+'</div>'}
-function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():home() }
+function nav(){syncBack();const t=[["home",T("Главная","Asosiy"),"tab='home';view()"],["books",T("Книги","Kitoblar"),"books()"],["practice",T("Практика","Mashq"),"practice()"],["profile",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'"><small>'+x[1]+'</small></button>').join("")+'</div>'}
+function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():home() }
 /* ===== Новости и акции: последние посты Telegram-канала центра (обновляет Apps Script, файл news.gs) ===== */
 let NEWS;try{NEWS=JSON.parse(localStorage.getItem("news")||"null")||undefined}catch(e){}
 const MON={ru:["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"],uz:["yan","fev","mar","apr","may","iyn","iyl","avg","sen","okt","noy","dek"]};
@@ -254,17 +313,34 @@ async function pullNews(){
  if(tab=="home"&&$("nws"))$("nws").outerHTML=newsBlock();
 }
 function home(){
- tab="home";const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c],nd=Object.values(BP.done).reduce((a,x)=>a+x.length,0);
- $("app").innerHTML='<div class="hero"><div class="hd" style="margin:0"><button class="x" onclick="goWelcome()" aria-label="Назад">'+I("back")+'</button><span class="brand">'+brand()+'</span>'+langBtn()+'</div><h1>'+T("Привет","Salom")+', '+esc((P.reg&&P.reg.name)||U.first_name||T("друг","doʻstim"))+'!<br><span class="gl">'+T("Учимся дальше.","Oʻqishni davom ettiramiz.")+'</span></h1><div class="pills"><span class="pill">'+I("flame")+P.streak+'</span><span class="pill">'+I("star")+P.xp+' XP</span><span class="pill">'+I("book")+nd+'</span></div></div>'+
- (OFF?'<p style="font-size:12px">⚠️ '+T("Таблица недоступна","Jadval ochilmadi")+' ('+esc(OFF)+'). '+T("Работает встроенная база.","Ichki baza ishlayapti.")+'</p>':'')+
- newsBlock()+(LC?'<h2 style="margin-top:0">'+T("Продолжить чтение","Oʻqishni davom ettirish")+'</h2><button class="card" onclick="read(\''+L.id+'\','+BP.last.c+','+BP.last.i+')"><span class="ic">'+I("book")+'</span><span><b>'+esc(L.t)+'</b><p>'+esc(LC.t)+'</p></span></button>':'')+'<h2 style="margin-top:'+(LC?20:0)+'px">'+T("Учиться","Oʻrganish")+'</h2>'+
- '<button class="card" onclick="books()"><span class="ic">'+I("books")+'</span><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, soʻzlar tarjimasi bilan")+'</p></span></button>'+
- '<button class="card" onclick="setup()"><span class="ic">'+I("wo")+'</span><span><b>Word Order</b><p>'+T("Собери предложение из облачков","Soʻzlardan gap tuzing")+'</p></span></button>'+
- '<button class="card" onclick="vocab()"><span class="ic">'+I("cap")+'</span><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…")+'</p></span></button><button class="card" onclick="words()"><span class="ic">'+I("pen")+'</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button>'+nav();
+ tab="home";const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c],h=new Date().getHours(),lv=xpLv(P.xp),nm=(P.reg&&P.reg.name)||U.first_name||"";
+ const DW={ru:["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"],uz:["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"]},MG={ru:["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],uz:["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"]},d=new Date();
+ const date=LANG=="uz"?d.getDate()+"-"+MG.uz[d.getMonth()]+", "+DW.uz[d.getDay()]:DW.ru[d.getDay()]+", "+d.getDate()+" "+MG.ru[d.getMonth()];
+ const hi=h<5?T("Доброй ночи","Xayrli tun"):h<12?T("Доброе утро","Xayrli tong"):h<18?T("Добрый день","Xayrli kun"):T("Добрый вечер","Xayrli kech");
+ /* Один главный шаг дня: продолжить книгу, иначе Word Order */
+ const step=LC?{k:T("Чтение · 10 минут","Oʻqish · 10 daqiqa"),t:esc(L.t),p:esc(LC.t),go:"read('"+L.id+"',"+BP.last.c+","+BP.last.i+")",b:T("Продолжить чтение","Oʻqishni davom ettirish")}
+  :{k:T("Практика · 10 минут","Mashq · 10 daqiqa"),t:"Word Order",p:T("Соберите 10 предложений по-английски","10 ta inglizcha gap tuzing"),go:"setup()",b:T("Начать","Boshlash")};
+ $("app").innerHTML='<div class="hd"><span class="brand">'+brand()+'</span>'+langBtn()+'</div>'+
+ '<div style="margin-top:34px"><p class="ey">'+date+'</p><h1>'+hi+(nm?',<br><em>'+esc(nm)+'</em>':'')+'</h1></div>'+
+ '<div class="stl" style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line)"><div><b>'+P.streak+'</b><span>'+T("дней подряд","kun ketma-ket")+'</span></div><div><b>'+P.xp+'</b><span>'+T("очков XP","XP ball")+'</span></div><div><b>'+esc((P.reg&&P.reg.lvl)||lv.l)+'</b><span>'+T("ваш уровень","darajangiz")+'</span></div></div>'+
+ '<h2>'+T("Сегодня","Bugun")+'</h2><div class="td"><small>'+step.k+'</small><b>'+step.t+'</b><p>'+step.p+'</p><button class="btn" onclick="'+step.go+'">'+step.b+'</button></div>'+
+ newsBlock()+
+ '<h2>'+T("Ещё","Yana")+'</h2>'+
+ (LC?'<button class="card" onclick="setup()"><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>':'<button class="card" onclick="books()"><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, tarjimasi bilan")+'</p></span></button>')+
+ '<button class="card" onclick="vocab()"><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Наборы: глаголы, существительные…","Toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
+ (OFF?'<p class="off-n">'+T("Упражнения из встроенной базы: таблица сейчас недоступна.","Mashqlar ichki bazadan: jadval hozir ochilmadi.")+'</p>':'')+nav();
+}
+/* Практика: все упражнения в одном месте */
+function practice(){
+ tab="practice";$("ov").innerHTML="";
+ $("app").innerHTML='<p class="ey" style="margin-top:22px">'+T("Упражнения","Mashqlar")+'</p><h1>'+T("Практика","Mashq")+'</h1>'+
+ '<div style="margin-top:26px"><button class="card" onclick="setup()"><span class="ic">I</span><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>'+
+ '<button class="card" onclick="vocab()"><span class="ic">II</span><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
+ '<button class="card" onclick="words()"><span class="ic">III</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button></div>'+nav();
 }
 function profile(){
  const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=((P.reg&&P.reg.name)||((U.first_name||"?")+" "+(U.last_name||""))).trim(),lv=xpLv(P.xp);
- $("app").innerHTML='<div class="pf"><div class="av2"><span>'+esc((n||"?")[0].toUpperCase())+'</span></div><h1 style="margin:0">'+esc(n)+'</h1><p>'+(U.username?"@"+esc(U.username):"ID "+U.id)+'</p>'+
+ $("app").innerHTML='<div class="pf"><div class="av2">'+esc((n||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n)+'</h1><p>'+(U.username?"@"+esc(U.username):"ID "+U.id)+'</p>'+
  '<div class="lvc"><div class="row"><b>'+T("Уровень","Daraja")+' '+lv.l+'</b><span>'+lv.cur+' / '+lv.need+' XP</span></div><div class="bar"><i style="width:'+Math.round(lv.cur/lv.need*100)+'%"></i></div><small>'+T("До уровня "+(lv.l+1)+": "+(lv.need-lv.cur)+" XP","Keyingi darajagacha: "+(lv.need-lv.cur)+" XP")+'</small></div></div>'+
  '<h2>'+T("Статистика","Statistika")+'</h2><div class="grid">'+
  '<div class="stat"><b>'+I("star")+P.xp+'</b><p>'+T("Очки XP","XP ball")+'</p></div><div class="stat"><b>'+I("flame")+P.streak+'</b><p>'+T("Серия дней","Kunlar seriyasi")+'</p></div><div class="stat"><b>'+I("check")+P.solved+'</b><p>'+T("Решено","Yechildi")+'</p></div><div class="stat"><b>'+I("test")+acc+'%</b><p>'+T("Точность","Aniqlik")+'</p></div></div>'+
@@ -275,7 +351,7 @@ function profile(){
 }
 const chips=(k,opts)=>'<div class="chips">'+opts.map(o=>'<button class="chip '+(F[k]==o[0]?"on":"")+'" onclick="F.'+k+'=\''+o[0]+'\';setup()">'+o[1]+'</button>').join("")+'</div>';
 function setup(){
- const tn=[["all",T("Все","Hammasi")]].concat(Object.keys(TN).map(k=>[k,TN[k].i+" "+TN[k].n]));
+ const tn=[["all",T("Все","Hammasi")]].concat(Object.keys(TN).map(k=>[k,TN[k].n]));
  $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Word Order</h1></div><h2 style="margin-top:0">'+T("Время","Zamon")+'</h2>'+chips("tense",tn)+
  '<h2>'+T("Тип предложения","Gap turi")+'</h2>'+chips("type",[["all",T("Все","Hammasi")]].concat(Object.entries(TYPES).map(e=>[e[0],typL(e[1])])))+'<h2>'+T("Сложность","Qiyinlik")+'</h2>'+chips("level",[["all",T("Все","Hammasi")],[1,T("Лёгкий","Oson")],[2,T("Средний","Oʻrtacha")],[3,T("Сложный","Qiyin")]])+
  '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="start()">'+T("Начать","Boshlash")+'</button></div></div>';
@@ -303,17 +379,17 @@ function rm(k){if(G.chk||G.placed[k]===null)return;G.placed[k]=null;game()}
 function check(){
  const it=G.list[G.i];G.chk=true;
  const ok=it.s.every((x,k)=>G.cards.find(z=>z.id==G.placed[k]).w==x[1]);
- P.solved++;if(ok){G.score++;P.correct++;P.xp+=10}else G.bad.push(it);
+ P.solved++;if(ok){G.score++;P.correct++;P.xp+=10}else G.bad.push(it);hap(ok?"ok":"err");
  if(it.wid!==undefined){const w=W[it.wid];if(ok){w.c++;w.box++}else{w.x++;w.box=0}saveW()}
  tick();saveP();
  send(it,ok);game();
  const last=G.i==G.list.length-1;
- $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно! +10 XP","Toʻgʻri! +10 XP"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(it.s.map(x=>x[1]).join(" "))+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="nx()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
+ $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно! +10 XP","Toʻgʻri! +10 XP"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(it.s.map(x=>x[1]).join(" "))+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);color:#fff')+'" onclick="nx()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
 }
 function nx(){$("ov").innerHTML="";if(G.i<G.list.length-1){G.i++;q_()}else done()}
 function done(){
  const n=G.list.length,pc=Math.round(G.score/n*100);
- $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>'+T("Сессия завершена","Mashgʻulot tugadi")+'</p><div class="big">'+G.score+'/'+n+'</div><h2>'+(pc>=90?T("Отлично! 🎉","Aʼlo! 🎉"):pc>=60?T("Хороший результат 👍","Yaxshi natija 👍"):T("Продолжай тренироваться 💪","Mashq qilishda davom eting 💪"))+'</h2><p>+'+(G.score*10)+' XP</p></div>'+
+ $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>'+T("Сессия завершена","Mashgʻulot tugadi")+'</p><div class="big">'+G.score+'/'+n+'</div><h2>'+(pc>=90?T("Отлично","Aʼlo"):pc>=60?T("Хороший результат","Yaxshi natija"):T("Продолжайте тренироваться","Mashq qilishda davom eting"))+'</h2><p>+'+(G.score*10)+' XP</p></div>'+
  (G.bad.length?'<h2>'+T("Работа над ошибками","Xatolar ustida ishlash")+'</h2>'+G.bad.map(x=>'<div class="stat" style="margin-bottom:8px"><b style="font-size:16px">'+esc(x.s.map(y=>y[1]).join(" "))+'</b><p>'+esc(x.ru)+'</p></div>').join(""):'')+
  '<div style="height:150px"></div><div class="foot"><div class="inner"><button class="btn" onclick="G.v?wgo(\'wo\'):start()">'+T("Ещё раз","Yana bir bor")+'</button><div style="height:8px"></div><button class="btn sec" onclick="view()">'+T("На главную","Asosiy sahifaga")+'</button></div></div>';
 }
@@ -352,7 +428,7 @@ async function autoTr(){
 }
 function words(){
  $("ov").innerHTML="";
- $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'home\';view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Мои слова</h1></div>'+
+ $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+T("Мои слова","Mening soʻzlarim")+'</h1></div>'+
  '<div class="stat" style="margin-bottom:14px"><input class="in" id="nw" placeholder="Новое слово (по-английски или по-русски)" autocomplete="off" autocapitalize="none" oninput="clearTimeout(tt);tt=setTimeout(autoTr,600)"><input class="in" id="nt" placeholder="Перевод появится сам" autocomplete="off" oninput="this.dataset.m=1" onkeydown="if(event.key==\'Enter\')addW()"><p id="st" style="font-size:12px;min-height:16px;margin:0 0 8px"></p><button class="btn" onclick="addW()">Добавить</button></div>'+
  (userPool().length?'<button class="btn sec" style="margin-bottom:14px" onclick="BK=\'words()\';wmodes(userPool())">Тренировать ('+userPool().length+')</button>':'<p class="c">Добавьте первое слово выше</p>')+
  W.map((x,i)=>isSet(x)?"":'<div class="stat row" style="margin-bottom:8px"><span><b style="font-size:17px">'+esc(x.w)+'</b><p>'+esc(x.t)+' · '+mast(x.box)+'</p>'+(x.d?'<p style="font-size:13px">'+esc(x.d)+'</p>':'')+(x.ctx?'<p style="font-size:13px;font-style:italic">“'+esc(x.ctx)+'”</p>':'')+'</span><span class="acts"><button class="x" onclick="say('+i+')" aria-label="Озвучить">'+I("vol")+'</button><button class="x" onclick="delW('+i+')" aria-label="Удалить">'+I("trash")+'</button></span></div>').join("");
@@ -377,12 +453,12 @@ function wgo(m){
 function wgrade(x,ok,xp){if(ok){x.c++;x.box++;WT.sc++;P.xp+=xp}else{x.x++;x.box=0}tick();saveP();saveW()}
 function fb(ok,ans){
  const last=WT.i==WT.l.length-1;
- $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно!","Toʻgʻri!"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(ans)+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);border-bottom-color:#B35A5A')+'" onclick="wnext()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
+ $("ov").innerHTML='<div class="sheet '+(ok?"ok":"bad")+'"><div class="inner"><b>'+(ok?T("Верно!","Toʻgʻri!"):T("Неверно","Notoʻgʻri"))+'</b>'+(ok?'':'<p style="color:var(--t)">'+T("Правильно","Toʻgʻrisi")+': <b style="display:inline;font-size:inherit;color:inherit">'+esc(ans)+'</b></p>')+'<br><button class="btn" style="'+(ok?'':'background:var(--bad);color:#fff')+'" onclick="wnext()">'+(last?T("Результат","Natija"):T("Дальше","Keyingi"))+'</button></div></div>';
 }
 function wnext(){$("ov").innerHTML="";if(WT.i<WT.l.length-1){WT.i++;({fc:fr,mc:mq,wr:wq})[WT.m]()}else wend()}
 function wend(ex){
  $("ov").innerHTML="";
- $("app").innerHTML='<div class="c" style="margin-top:12vh"><p>Тренировка завершена</p><div class="big">'+(WT.m=="mt"?"🎉":WT.sc+"/"+WT.l.length)+'</div><p>'+(ex||"")+'</p></div><div class="foot"><div class="inner"><button class="btn" onclick="wgo(\''+WT.m+'\')">Ещё раз</button><div style="height:8px"></div><button class="btn sec" onclick="wmodes()">Другой режим</button></div></div>';
+ $("app").innerHTML='<div class="c" style="margin-top:12vh"><p>Тренировка завершена</p><div class="big">'+(WT.m=="mt"?"✓":WT.sc+"/"+WT.l.length)+'</div><p>'+(ex||"")+'</p></div><div class="foot"><div class="inner"><button class="btn" onclick="wgo(\''+WT.m+'\')">Ещё раз</button><div style="height:8px"></div><button class="btn sec" onclick="wmodes()">Другой режим</button></div></div>';
 }
 function fr(){
  const i=WT.l[WT.i],x=W[i];$("ov").innerHTML="";
@@ -396,7 +472,7 @@ function mq(){
 }
 function mpick(b){
  if(WT.chk)return;WT.chk=1;const ok=b.dataset.v==WT.ans;
- b.style.borderColor=ok?"var(--ok)":"var(--bad)";b.style.background=ok?"#E7F1EA":"#FAEAEA";
+ b.style.borderColor=ok?"var(--ok)":"var(--bad)";b.style.background=ok?"var(--okbg)":"var(--badbg)";
  wgrade(W[WT.l[WT.i]],ok,5);fb(ok,WT.ans);
 }
 function wq(){
@@ -426,11 +502,11 @@ function ensure(S,k){const w=S.l[k][0];let i=wi(S.id,w);if(i<0){W.push({w,t:S.l[
 const vb=(S,k)=>{const i=wi(S.id,S.l[k][0]);return i>=0?W[i].box:-1};
 function vocab(){
  $("ov").innerHTML="";
- $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'home\';view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Учить слова</h1></div><p style="margin-bottom:14px">Выберите набор, отметьте слова и тренируйтесь</p>'+VOCAB.map(S=>{const kn=S.l.filter((x,k)=>vb(S,k)>=3).length;return '<button class="card" onclick="vset(\''+S.id+'\')"><span class="ic">'+S.i+'</span><span><b>'+S.n+'</b><p>Выучено '+kn+' из '+S.l.length+'</p></span></button>'}).join("");
+ $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+T("Учить слова","Soʻz yodlash")+'</h1></div><p style="margin-bottom:14px">Выберите набор, отметьте слова и тренируйтесь</p>'+VOCAB.map(S=>{const kn=S.l.filter((x,k)=>vb(S,k)>=3).length;return '<button class="card" onclick="vset(\''+S.id+'\')"><span><b>'+S.n+'</b><p>Выучено '+kn+' из '+S.l.length+'</p></span></button>'}).join("");
 }
 function vset(id){
  if(id){VS=id;SEL=[]}const S=VOCAB.find(x=>x.id==VS);BK="vset()";$("ov").innerHTML="";
- $("app").innerHTML='<div class="top"><button class="x" onclick="vocab()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+S.i+' '+S.n+'</h1></div><div class="chips" style="margin-bottom:14px"><button class="chip" onclick="vsel(10)">10 новых</button><button class="chip" onclick="vsel(99)">Все</button><button class="chip" onclick="SEL=[];vset()">Сбросить</button></div><div class="chips">'+S.l.map((x,k)=>'<button class="chip'+(SEL.includes(k)?" on":"")+'" onclick="vtg('+k+')" style="text-align:left"><b>'+esc(x[0])+'</b><br><small style="color:var(--s)">'+esc(x[1])+(vb(S,k)>=3?" ✅":"")+'</small></button>').join("")+'</div><div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" '+(SEL.length?"":"disabled")+' onclick="vgo()">Начать ('+SEL.length+')</button></div></div>';
+ $("app").innerHTML='<div class="top"><button class="x" onclick="vocab()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+S.n+'</h1></div><div class="chips" style="margin-bottom:14px"><button class="chip" onclick="vsel(10)">10 новых</button><button class="chip" onclick="vsel(99)">Все</button><button class="chip" onclick="SEL=[];vset()">Сбросить</button></div><div class="chips">'+S.l.map((x,k)=>'<button class="chip'+(SEL.includes(k)?" on":"")+'" onclick="vtg('+k+')" style="text-align:left"><b>'+esc(x[0])+'</b><br><small style="color:var(--s)">'+esc(x[1])+(vb(S,k)>=3?" ✓":"")+'</small></button>').join("")+'</div><div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" '+(SEL.length?"":"disabled")+' onclick="vgo()">Начать ('+SEL.length+')</button></div></div>';
 }
 function vtg(k){const y=scrollY,i=SEL.indexOf(k);i<0?SEL.push(k):SEL.splice(i,1);vset();scrollTo(0,y)}
 function vsel(n){const S=VOCAB.find(x=>x.id==VS);SEL=S.l.map((x,k)=>k).sort((a,b)=>vb(S,a)-vb(S,b)||Math.random()-.5).slice(0,n);vset()}
@@ -444,7 +520,7 @@ function reg(){const r=P.reg||{};REG={name:r.name||U.first_name||"",lvl:r.lvl||"
 function regr(){
  const ch=(k,a)=>'<div class="chips">'+a.map(v=>'<button class="chip '+(REG[k]==v?"on":"")+'" onclick="REG.'+k+'=\''+v+'\';regr()">'+goalL(v)+'</button>').join("")+'</div>';
  $("ov").innerHTML="";
- $("app").innerHTML='<div style="margin-top:4vh"><h1>'+T("Давайте познакомимся 👋","Keling, tanishaylik 👋")+'</h1><p>'+T("Так учитель увидит ваш прогресс.","Shunda oʻqituvchi natijalaringizni koʻradi.")+'</p></div><h2>'+T("Как вас зовут?","Ismingiz nima?")+'</h2><input class="in" value="'+esc(REG.name)+'" oninput="REG.name=this.value;$(\'rb\').disabled=!(REG.name.trim()&&REG.lvl)"><h2>'+T("Ваш уровень","Darajangiz")+'</h2>'+ch("lvl",["A1","A2","B1","B2+"])+'<h2>'+T("Зачем вам английский?","Ingliz tili sizga nima uchun kerak?")+'</h2>'+ch("goal",["Работа","Учёба","Путешествия","Для себя"])+'<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" id="rb" '+(REG.name.trim()&&REG.lvl?"":"disabled")+' onclick="regDone()">'+T("Продолжить","Davom etish")+'</button></div></div>';
+ $("app").innerHTML='<div style="margin-top:4vh"><h1>'+T("Давайте познакомимся ","Keling, tanishaylik ")+'</h1><p>'+T("Так учитель увидит ваш прогресс.","Shunda oʻqituvchi natijalaringizni koʻradi.")+'</p></div><h2>'+T("Как вас зовут?","Ismingiz nima?")+'</h2><input class="in" value="'+esc(REG.name)+'" oninput="REG.name=this.value;$(\'rb\').disabled=!(REG.name.trim()&&REG.lvl)"><h2>'+T("Ваш уровень","Darajangiz")+'</h2>'+ch("lvl",["A1","A2","B1","B2+"])+'<h2>'+T("Зачем вам английский?","Ingliz tili sizga nima uchun kerak?")+'</h2>'+ch("goal",["Работа","Учёба","Путешествия","Для себя"])+'<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" id="rb" '+(REG.name.trim()&&REG.lvl?"":"disabled")+' onclick="regDone()">'+T("Продолжить","Davom etish")+'</button></div></div>';
 }
 function regDone(){
  P.reg={name:REG.name.trim(),lvl:REG.lvl,goal:REG.goal};saveP();
@@ -488,12 +564,12 @@ function saveWord(){
 function quiz(c){QZ={c,i:0,s:0,k:0};qz()}
 function qz(){
  const C=bk(RD.b).ch[QZ.c],q=C.q[QZ.i];QZ.k=0;$("ov").innerHTML="";
- $("app").innerHTML=tp(QZ.i/C.q.length*100,"read('"+RD.b+"',"+QZ.c+",0)")+'<p>Вопрос '+(QZ.i+1)+' из '+C.q.length+'</p><div class="ru">'+esc(q[0])+'</div><div style="margin-top:14px">'+sh(q[1].map((o,j)=>[o,j])).map(o=>'<button class="card" style="padding:14px" data-j="'+o[1]+'" onclick="qa(this,'+o[1]+')">'+esc(o[0])+'</button>').join("")+'</div>';
+ $("app").innerHTML=tp(QZ.i/C.q.length*100,"read('"+RD.b+"',"+QZ.c+",0)")+'<p>Вопрос '+(QZ.i+1)+' из '+C.q.length+'</p><div class="ru">'+esc(q[0])+'</div><div style="margin-top:14px">'+sh(q[1].map((o,j)=>[o,j])).map(o=>'<button class="card qa" style="padding:16px 0" data-j="'+o[1]+'" onclick="qa(this,'+o[1]+')">'+esc(o[0])+'</button>').join("")+'</div>';
 }
 function qa(b,j){
- if(QZ.k)return;QZ.k=1;const C=bk(RD.b).ch[QZ.c],q=C.q[QZ.i],ok=j==q[2];if(ok)QZ.s++;
- b.style.borderColor=ok?"var(--ok)":"var(--bad)";b.style.background=ok?"#E7F1EA":"#FAEAEA";
- if(!ok){const r=b.parentNode.querySelector('[data-j="'+q[2]+'"]');r.style.borderColor="var(--ok)";r.style.background="#E7F1EA"}
+ if(QZ.k)return;QZ.k=1;const C=bk(RD.b).ch[QZ.c],q=C.q[QZ.i],ok=j==q[2];if(ok)QZ.s++;hap(ok?"ok":"err");
+ b.style.borderColor=ok?"var(--ok)":"var(--bad)";b.style.background=ok?"var(--okbg)":"var(--badbg)";
+ if(!ok){const r=b.parentNode.querySelector('[data-j="'+q[2]+'"]');r.style.borderColor="var(--ok)";r.style.background="var(--okbg)"}
  setTimeout(()=>{QZ.i++;QZ.i<C.q.length?qz():qend()},1000);
 }
 function qend(){
@@ -546,7 +622,7 @@ async function recheckStudent(){
 /* ===== Экран выбора при входе ===== */
 function welcome(){
  tab="welcome";$("ov").innerHTML="";syncBack();applyTheme();
- $("app").innerHTML='<div class="wl"><div class="top2">'+logo()+'<span class="brand">'+brand()+'</span>'+langBtn()+'</div><p class="ey">'+T("Английский для взрослых","Kattalar uchun ingliz tili")+'</p><h1>'+T("Английский<em>за 30 дней.</em>","Ingliz tili<em>30 kunda.</em>")+'</h1><p class="lead2">'+T("Для взрослых, которым важен результат.","Natija muhim boʻlgan kattalar uchun.")+'</p><p>'+T("Научим говорить, понимать, читать и грамотно писать. Без учебников и домашних заданий.","Gapirish, tushunish, oʻqish va savodli yozishni oʻrgatamiz. Darsliklar va uy vazifalarisiz.")+'</p>'+
+ $("app").innerHTML='<div class="wl"><div class="top2"><span class="brand">'+brand()+'</span>'+langBtn()+'</div><p class="ey">'+T("Английский для взрослых","Kattalar uchun ingliz tili")+'</p><h1>'+T("Английский<em>за 30 дней.</em>","Ingliz tili<em>30 kunda.</em>")+'</h1><p class="lead2">'+T("Для взрослых, которым важен результат.","Natija muhim boʻlgan kattalar uchun.")+'</p><p>'+T("Научим говорить, понимать, читать и грамотно писать. Без учебников и домашних заданий.","Gapirish, tushunish, oʻqish va savodli yozishni oʻrgatamiz. Darsliklar va uy vazifalarisiz.")+'</p>'+
  '<div class="gt"><span class="sh">'+I("shield")+'</span><span><small>'+T("Официальная гарантия по договору","Shartnoma boʻyicha rasmiy kafolat")+'</small><b>'+T("С вас — только посещение занятий. С нас — результат. <em>Или вернём 100% оплаты.</em>","Sizdan — faqat darslarga qatnashish. Bizdan — natija. <em>Aks holda toʻlovning 100% qaytariladi.</em>")+'</b></span></div>'+
  '<button class="btn" onclick="lead(\'quick\')">'+T("Записаться на бесплатную диагностику","Bepul diagnostikaga yozilish")+' '+I("up")+'</button>'+
  '<button class="btn sec" onclick="'+(STUDENT_LOGIN?'studentLogin()':'enterStudent(1)')+'">'+I("cap")+' '+T("Я студент — войти","Men oʻquvchiman — kirish")+'</button>'+
@@ -584,7 +660,7 @@ function leadTime(t){LD.slot=t;leadr()}
 function leadWhen(){const d=LD.days&&LD.days.find(x=>x.date==LD.date);return d&&LD.slot?dayL(d)+T(" в ",", soat ")+LD.slot:""}
 function leadr(){
  const dk=leadDark()?" dk":"", wrap=h=>'<div class="bd" onclick="leadClose()"></div><div class="lf'+dk+'"><div class="inner">'+h+'</div></div>', book=LD.mode=="book";
- if(LD.sent){$("ov").innerHTML=wrap('<div class="c" style="padding:10px 0"><div class="big">✅</div>'+(book?
+ if(LD.sent){$("ov").innerHTML=wrap('<div class="c" style="padding:10px 0"><div class="big">✓</div>'+(book?
   '<h3>'+T("Вы записаны!","Siz yozildingiz!")+'</h3><p class="sub">'+T("Бесплатная диагностика","Bepul diagnostika")+': <b>'+esc(LD.sentWhen||"")+'</b>.<br>'+T("Оператор позвонит, чтобы подтвердить запись. Подтверждение и напоминание придут в Telegram.","Yozuvni tasdiqlash uchun operator qoʻngʻiroq qiladi. Tasdiq va eslatma Telegramga keladi.")+'</p>':
   '<h3>'+T("Заявка отправлена!","Ariza yuborildi!")+'</h3><p class="sub">'+T("Оператор Orient English Express перезвонит вам в ближайшее рабочее время и подберёт удобное время диагностики.","Orient English Express operatori yaqin ish vaqtida qoʻngʻiroq qilib, diagnostika uchun qulay vaqtni tanlaydi.")+'</p>')+
   '<button class="go" onclick="leadClose()">'+T("Хорошо","Yaxshi")+'</button></div>');return}
