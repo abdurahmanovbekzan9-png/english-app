@@ -253,6 +253,7 @@ html.hb,html.hb body{background:var(--bg)}
 <script src="books.js?v=20261118"></script>
 <script>
 const SHEET_ID="1o_NBtHhbU1r1NmKpcDRkcYRNEfMRQmQyqHGPIWt-GSU";
+const SHOW_NEWS=false; /* блок новостей на главной: true — показать снова (посты из Telegram-канала, файл news.gs) */
 const API_URL="https://script.google.com/macros/s/AKfycbyzSfQkHh78EeNQYFWISRYqnAVc3moQL1ZwyQQPWGIuBoOI8rDGPsTRwjGynekOxTFO/exec"; /* ссылка Google Apps Script для записи результатов (появится на следующем шаге) */
 const tg=window.Telegram&&Telegram.WebApp; if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const ICONS={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',books:'<path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5A2.5 2.5 0 0 1 4 18.5"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',wo:'<rect x="3" y="4" width="7" height="6" rx="2"/><rect x="14" y="4" width="7" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',vo:'<path d="M3 19 8 5l5 14M5 14h6"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M21 12v7"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',up:'<path d="M7 17 17 7M8 7h9v9"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',flame:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"/>',star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',check:'<path d="M20 6 9 17l-5-5"/>',cards:'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',test:'<path d="m3 6 2 2 4-4M3 14l2 2 4-4M13 6h8M13 14h8"/>',link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',chev:'<path d="m9 6 6 6-6 6"/>',door:'<path d="M14 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/><path d="M10 17l5-5-5-5M15 12H3"/>',play:'<path d="M8 5v14l11-7z"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
@@ -317,7 +318,7 @@ async function load(){
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
  else{if(P.role!="student"){const r=await cloudGet("role");if(r=="student"){P.role=r;saveP()}}
   (P.role=="student"||P.reg)?enterStudent(1):welcome();}
- splash(0);pullNews();pullLeagueOnce();if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
+ splash(0);if(SHOW_NEWS)pullNews();pullLeagueOnce();if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
@@ -355,7 +356,7 @@ function home(){
  '<div style="margin-top:34px"><p class="ey">'+date+'</p><h1>'+hi+(nm?',<br><em>'+esc(nm)+'</em>':'')+'</h1></div>'+
  '<div class="stl" style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line)"><div><b>'+P.streak+'</b><span>'+T("дней подряд","kun ketma-ket")+'</span></div><div><b>'+P.xp+'</b><span>'+T("очков XP","XP ball")+'</span></div><div><b>'+esc((P.reg&&P.reg.lvl)||lv.l)+'</b><span>'+T("ваш уровень","darajangiz")+'</span></div></div>'+
  '<h2>'+T("Сегодня","Bugun")+'</h2><div class="td"><small>'+step.k+'</small><b>'+step.t+'</b><p>'+step.p+'</p><button class="btn" onclick="'+step.go+'">'+step.b+'</button></div>'+
- newsBlock()+
+ (SHOW_NEWS?newsBlock():"")+
  '<h2>'+T("Ещё","Yana")+'</h2>'+
  '<button class="card" onclick="league()"><span><b>'+T("Лига недели","Hafta ligasi")+(LG&&LG.me.rank&&LG.me.rank<=3?' <i class="bdg">'+ROM[LG.me.rank-1]+'</i>':'')+'</b><p>'+lgLine()+'</p></span></button>'+
  (LC?'<button class="card" onclick="setup()"><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>':'<button class="card" onclick="books()"><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, tarjimasi bilan")+'</p></span></button>')+
