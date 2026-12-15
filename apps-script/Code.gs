@@ -150,6 +150,7 @@ function saveWords(d) {
 }
 function doGet(e) {
   const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
+  if (p.action === "news") return newsResponse(); // новости из Telegram-канала (файл news.gs), без входа
   if (tok()) { const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON); uid = String(u.id); }
   if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
   if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
