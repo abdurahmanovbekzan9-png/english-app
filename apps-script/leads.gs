@@ -144,7 +144,8 @@ function saveLead_(body) {
       (city ? "📍 Город: " + city + "\n" : "") +
       (msg ? "💬 " + msg + "\n" : "") +
       (lvl ? "🎯 Уровень в приложении: " + lvl + "\n" : "") +
-      (user ? "✈️ @" + user + "\n" : "");
+      (user ? "✈️ @" + user + "\n" : "") +
+      (typeof refLine_ == "function" ? refLine_(uid) : "");   // кто пригласил (файл league.gs)
     UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
       method: "post",
       contentType: "application/json",

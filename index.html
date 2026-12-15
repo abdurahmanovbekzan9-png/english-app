@@ -223,6 +223,32 @@ html.hb,html.hb body{background:var(--bg)}
 .lf{--lbg:#FBF9F4;--lt:#2A2824;--ls:#8A847A;--ll:#E0D9CD;--lin:#fff;--lg:#2A2824;--lgt:#F4F0E8;--lon:#F1ECE2;border-radius:12px 12px 0 0}
 .lf.dk{--lbg:#1D1B19;--lt:#ECE6DB;--ls:#8C857A;--ll:#2B2825;--lin:#161513;--lg:#ECE6DB;--lgt:#161513;--lon:#24211E}
 .lf h3{font-family:var(--serif);font-size:28px;font-weight:500}.lf .fi,.lf .ro{border-radius:4px}.lf .ac{border-radius:4px}.lf .go{border-radius:4px;font-weight:500;letter-spacing:.04em}
+/* Лига, Speaking club, приведи друга, опрос */
+.lgt{border-top:1px solid var(--line)}
+.lgr{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.lgr b{flex:1;font-weight:500;font-size:15px}
+.lgr b em{font-style:normal;color:var(--au);font-size:12px;margin-left:4px}
+.lgr>span:last-child{color:var(--s);font-size:13px;font-variant-numeric:tabular-nums}
+.lgr .rk{width:26px;text-align:center;font-family:var(--serif);font-size:18px;color:var(--s)}
+.lgr .rk.au{color:var(--au);font-weight:600}
+.lgr.me b{color:var(--au)}
+.bdg{font-style:normal;font-family:var(--serif);color:var(--au);border:1px solid var(--au);border-radius:50%;display:inline-block;min-width:20px;height:20px;line-height:19px;text-align:center;font-size:12px;margin-left:6px;vertical-align:2px}
+.lgn0{color:var(--s);font-size:13px;line-height:1.55;margin:12px 0 0}
+.scr{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:-1px}
+.scr>div{flex:1}
+.scr small{display:block;color:var(--au);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.scr b{display:block;font-family:var(--serif);font-size:20px;font-weight:500;margin:3px 0}
+.scr p{margin:0;color:var(--s);font-size:13px}
+.btn.sm{width:auto;padding:10px 16px;font-size:13px;margin:0}
+.scok{color:var(--s);font-size:12px}
+.rfl{margin:22px 0 14px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px;word-break:break-all;color:var(--au)}
+.nps{z-index:10;max-width:520px;margin:0 auto}
+.nps b{font-size:22px;line-height:1.25}
+.nps p{color:var(--s);font-size:13px}
+.npg{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin:6px 0 14px}
+.npg button{padding:10px 0;border:1px solid var(--line);background:none;color:var(--t);font:inherit;font-size:13px;border-radius:4px;cursor:pointer}
+.npg button.on{background:var(--t);color:var(--bg);border-color:var(--t)}
+.nps textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:none;color:var(--t);font:inherit;font-size:14px;padding:10px;border-radius:4px;margin-bottom:12px;resize:none}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
 <script>
@@ -264,7 +290,7 @@ const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>(
 const TYPES={affirmative:"Утверждение",negative:"Отрицание",question:"Вопрос"}, typL=x=>T(x,{"Утверждение":"Darak gap","Отрицание":"Inkor gap","Вопрос":"Soʻroq gap"}[x]), LV={1:"Лёгкий",2:"Средний",3:"Сложный"};
 let P={xp:0,solved:0,correct:0,streak:0,last:""};
 try{P=Object.assign(P,JSON.parse(localStorage.getItem("p_"+U.id)||"{}"))}catch(e){}
-const saveP=()=>{try{localStorage.setItem("p_"+U.id,JSON.stringify(P))}catch(e){}};
+const saveP=()=>{try{localStorage.setItem("p_"+U.id,JSON.stringify(P))}catch(e){}if(typeof xpSync=="function")xpSync()};
 let DB=[],TN={},F={tense:"all",type:"all",level:"all"},G={},tab="home";
 
 function csv(t){const R=[];let r=[],c="",q=0;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=0}else c+=h}else if(h=='"')q=1;else if(h==","){r.push(c);c=""}else if(h=="\n"){r.push(c);R.push(r);r=[];c=""}else if(h!="\r")c+=h}if(c!==""||r.length){r.push(c);R.push(r)}return R}
@@ -291,12 +317,12 @@ async function load(){
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
  else{if(P.role!="student"){const r=await cloudGet("role");if(r=="student"){P.role=r;saveP()}}
   (P.role=="student"||P.reg)?enterStudent(1):welcome();}
- splash(0);pullNews();
+ splash(0);pullNews();pullLeagueOnce();if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
 function nav(){syncBack();const t=[["home",T("Главная","Asosiy"),"tab='home';view()"],["books",T("Книги","Kitoblar"),"books()"],["practice",T("Практика","Mashq"),"practice()"],["profile",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'"><small>'+x[1]+'</small></button>').join("")+'</div>'}
-function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():home() }
+function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():tab=="league"?league():home() }
 /* ===== Новости и акции: последние посты Telegram-канала центра (обновляет Apps Script, файл news.gs) ===== */
 let NEWS;try{NEWS=JSON.parse(localStorage.getItem("news")||"null")||undefined}catch(e){}
 const MON={ru:["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"],uz:["yan","fev","mar","apr","may","iyn","iyl","avg","sen","okt","noy","dek"]};
@@ -331,17 +357,98 @@ function home(){
  '<h2>'+T("Сегодня","Bugun")+'</h2><div class="td"><small>'+step.k+'</small><b>'+step.t+'</b><p>'+step.p+'</p><button class="btn" onclick="'+step.go+'">'+step.b+'</button></div>'+
  newsBlock()+
  '<h2>'+T("Ещё","Yana")+'</h2>'+
+ '<button class="card" onclick="league()"><span><b>'+T("Лига недели","Hafta ligasi")+(LG&&LG.me.rank&&LG.me.rank<=3?' <i class="bdg">'+ROM[LG.me.rank-1]+'</i>':'')+'</b><p>'+lgLine()+'</p></span></button>'+
  (LC?'<button class="card" onclick="setup()"><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>':'<button class="card" onclick="books()"><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, tarjimasi bilan")+'</p></span></button>')+
  '<button class="card" onclick="vocab()"><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Наборы: глаголы, существительные…","Toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
  (OFF?'<p class="off-n">'+T("Упражнения из встроенной базы: таблица сейчас недоступна.","Mashqlar ichki bazadan: jadval hozir ochilmadi.")+'</p>':'')+nav();
 }
+/* ===== Лига недели, награды за XP, Speaking club, опрос, «Приведи друга» (сервер: apps-script/league.gs) ===== */
+const BOT_LINK="https://t.me/orientenglish_bot";
+let LG=null,xpT=0;try{LG=JSON.parse(localStorage.getItem("lg_"+U.id)||"null")}catch(e){}
+const initD=()=>(tg&&tg.initData)||"";
+async function lgApi(body,ms){if(!API_URL||!initD())return null;body.init=initD();
+ try{const r=await Promise.race([fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}),new Promise((_,rj)=>setTimeout(()=>rj(0),ms||15000))]);return await r.json()}catch(e){return null}}
+/* XP отправляется на сервер через 2 секунды после изменения */
+function xpSync(now){if(!initD()||P.xp===P.xpSent)return;clearTimeout(xpT);xpT=setTimeout(async()=>{const j=await lgApi({action:"xp",xp:P.xp});if(j&&j.ok){P.xpSent=j.total;if(j.total>P.xp)P.xp=j.total;try{localStorage.setItem("p_"+U.id,JSON.stringify(P))}catch(e){}}},now?0:2000)}
+async function pullLeague(){if(!initD())return;if(P.xp!==P.xpSent){const j=await lgApi({action:"xp",xp:P.xp});if(j&&j.ok){P.xpSent=j.total;if(j.total>P.xp){P.xp=j.total;saveP()}}}
+ const j=await lgApi({action:"league"});if(j&&j.ok){LG=j;try{localStorage.setItem("lg_"+U.id,JSON.stringify(j))}catch(e){}if(tab=="home"&&!$("ov").innerHTML&&document.querySelector(".stl"))home();if(tab=="league")league()}}
+const ROM=["I","II","III"];
+function lgLine(){if(!LG)return T("Соревнуйтесь с другими учениками за неделю","Hafta davomida boshqa oʻquvchilar bilan bellashing");const m=LG.me;return m.rank?T("Вы на "+m.rank+" месте · "+m.w+" XP за неделю",m.rank+"-oʻrin · haftada "+m.w+" XP"):T("Наберите XP на этой неделе, чтобы попасть в рейтинг","Reytingga kirish uchun shu hafta XP toʻplang")}
+function league(){
+ tab="league";$("ov").innerHTML="";const m=LG?LG.me:{rank:0,w:0,balance:0,invited:0},pr=(LG&&LG.price)||500,bal=m.balance||0,pc=Math.min(100,Math.round(bal/pr*100));
+ $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'home\';view()" aria-label="Назад">'+I("back")+'</button></div>'+
+ '<p class="ey">'+T("Неделя с ","Hafta: ")+(LG?esc(LG.week.split("-").reverse().slice(0,2).join(".")):"—")+'</p><h1>'+T("Лига недели","Hafta ligasi")+'</h1>'+
+ '<div class="stl" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line)"><div><b>'+(m.rank||"—")+'</b><span>'+T("ваше место","oʻrningiz")+'</span></div><div><b>'+m.w+'</b><span>'+T("XP за неделю","haftalik XP")+'</span></div><div><b>'+(LG?LG.players:"—")+'</b><span>'+T("участников","ishtirokchi")+'</span></div></div>'+
+ '<h2>'+T("Рейтинг","Reyting")+'</h2>'+
+ (LG&&LG.top.length?'<div class="lgt">'+LG.top.map((x,i)=>'<div class="lgr'+(x.me?" me":"")+'"><span class="rk'+(i<3?" au":"")+'">'+(i<3?ROM[i]:i+1)+'</span><b>'+esc(x.n)+(x.me?' <em>'+T("вы","siz")+'</em>':'')+'</b><span>'+x.w+' XP</span></div>').join("")+'</div>':
+  '<p class="lgn0">'+(LG?T("На этой неделе ещё никто не набрал XP. Будьте первым.","Bu hafta hali hech kim XP toʻplamadi. Birinchi boʻling."):(initD()?T("Загружаем рейтинг…","Reyting yuklanmoqda…"):T("Рейтинг доступен, когда приложение открыто из Telegram.","Reyting ilova Telegram orqali ochilganda ishlaydi.")))+'</p>')+
+ '<p class="lgn0">'+T("Тройка лидеров недели получает значок. Новая неделя начинается в понедельник.","Hafta yetakchilari uchligi nishon oladi. Yangi hafta dushanba kuni boshlanadi.")+'</p>'+
+ '<h2>'+T("Награда","Mukofot")+'</h2><div class="lvc" style="margin-top:0"><div class="row"><b>'+T("Бесплатный Speaking club","Bepul Speaking club")+'</b><span>'+pr+' XP</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><small>'+T("Ваш баланс: "+bal+" XP","Balansingiz: "+bal+" XP")+(bal<pr?T(" · осталось "+(pr-bal)+" XP"," · yana "+(pr-bal)+" XP"):"")+'</small></div>'+
+ '<button class="btn" style="margin-top:16px" '+(bal>=pr?'':'disabled')+' onclick="sc(1)">'+T("Получить за "+pr+" XP",pr+" XP evaziga olish")+'</button>'+
+ '<p class="lgn0">'+T("XP начисляются за упражнения: +10 за каждое верное предложение в Word Order и за повторение слов.","XP mashqlar uchun beriladi: Word Order’dagi har bir toʻgʻri gap uchun +10 va soʻzlarni takrorlash uchun.")+'</p>'+nav();
+ pullLeagueOnce();
+}
+let lgBusy=0;function pullLeagueOnce(){if(lgBusy)return;lgBusy=1;pullLeague().finally(()=>{lgBusy=0})}
+/* Speaking club: список занятий. useXp=1 — запись за 500 XP (награда) */
+let SC=null,SCX=0;
+async function sc(useXp){
+ SCX=useXp?1:0;tab="sc";scr();const j=await lgApi({action:"sc"});SC=j&&j.ok?j.list:[];if(tab=="sc")scr();
+}
+function scr(msg){
+ const bal=LG?LG.me.balance:0,pr=(LG&&LG.price)||500;
+ $("app").innerHTML='<div class="top"><button class="x" onclick="'+(SCX?"league()":"practice()")+'" aria-label="Назад">'+I("back")+'</button></div>'+
+ '<p class="ey">'+(SCX?T("Награда · "+pr+" XP","Mukofot · "+pr+" XP"):T("Разговорный клуб","Suhbat klubi"))+'</p><h1>Speaking club</h1>'+
+ '<p class="lgn0" style="margin-top:12px">'+T("Живая практика разговора с преподавателем в мини-группе. Выберите удобное занятие.","Mini guruhda oʻqituvchi bilan jonli suhbat amaliyoti. Qulay mashgʻulotni tanlang.")+'</p>'+(msg||"")+
+ (SC==null?'<p class="lgn0">'+T("Загружаем расписание…","Jadval yuklanmoqda…")+'</p>':
+  SC.length?'<div style="margin-top:18px">'+SC.map(x=>'<div class="scr"><div><small>'+esc(dayL({date:x.date,label:x.date}))+' · '+esc(x.time)+'</small><b>'+esc(x.topic||"Speaking club")+'</b><p>'+(x.lead?esc(x.lead)+' · ':'')+T("мест: ","joy: ")+x.left+'</p></div>'+
+   (x.mine?'<span class="scok">'+T("Вы записаны","Yozildingiz")+'</span>':x.left<=0?'<span class="scok">'+T("Мест нет","Joy yoʻq")+'</span>':'<button class="btn sm" onclick="scGo(\''+esc(x.key)+'\')">'+(SCX?T("Выбрать","Tanlash"):T("Записаться","Yozilish"))+'</button>')+'</div>').join("")+'</div>':
+  '<p class="lgn0">'+T("Расписание скоро появится. ","Jadval tez orada chiqadi. ")+(SCX?T("Можно получить награду сейчас: менеджер свяжется и подберёт занятие.","Mukofotni hozir olishingiz mumkin: menejer bogʻlanib, mashgʻulot tanlaydi."):"")+'</p>'+
+  (SCX&&bal>=pr?'<button class="btn" onclick="scGo(\'\')">'+T("Получить, менеджер свяжется","Olish, menejer bogʻlanadi")+'</button>':''))+nav();
+}
+async function scGo(key){
+ hap("tap");document.querySelectorAll(".scr .btn,.btn").forEach(b=>b.disabled=true);
+ const j=await lgApi(SCX?{action:"redeem",item:"speaking",slot:key}:{action:"scbook",slot:key});
+ if(j&&j.ok){hap("ok");if(SCX){P.redeemed=(P.redeemed||0)+1;saveP()}pullLeagueOnce();const r=await lgApi({action:"sc"});SC=r&&r.ok?r.list:SC;
+  scr('<div class="msg ok">'+(SCX?T("Готово! "+((LG&&LG.price)||500)+" XP списаны. Менеджер напишет вам в Telegram.","Tayyor! "+((LG&&LG.price)||500)+" XP yechildi. Menejer Telegram’da yozadi."):T("Вы записаны. Ждём вас на занятии.","Siz yozildingiz. Mashgʻulotda kutamiz."))+'</div>')}
+ else{hap("err");const R={balance:T("Недостаточно XP.","XP yetarli emas."),full:T("Мест уже нет.","Joy qolmadi."),already:T("Вы уже записаны.","Siz allaqachon yozilgansiz.")};
+  scr('<div class="msg bad">'+((j&&R[j.reason])||T("Не получилось отправить. Проверьте интернет и попробуйте ещё раз.","Yuborib boʻlmadi. Internetni tekshirib, qayta urinib koʻring."))+'</div>')}
+}
+/* Приведи друга */
+function refLink(){return BOT_LINK+"?start=ref_"+U.id}
+function invite(){
+ tab="invite";const n=LG?LG.me.invited:0;
+ $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'profile\';view()" aria-label="Назад">'+I("back")+'</button></div>'+
+ '<p class="ey">'+T("Приведи друга","Doʻstingizni taklif qiling")+'</p><h1>'+T("Учитесь<br><em>вместе.</em>","Birga<br><em>oʻrganing.</em>")+'</h1>'+
+ '<p class="lgn0" style="margin-top:14px">'+T("Отправьте другу свою ссылку. Он откроет бота, запишется на бесплатную диагностику, а мы будем знать, что его пригласили вы.","Doʻstingizga havolangizni yuboring. U botni ochib, bepul diagnostikaga yoziladi, biz esa uni siz taklif qilganingizni bilamiz.")+'</p>'+
+ '<div class="stl" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line)"><div><b>'+n+'</b><span>'+T("друзей пришло","doʻst keldi")+'</span></div></div>'+
+ '<div class="rfl">'+esc(refLink().replace("https://",""))+'</div>'+
+ '<button class="btn" onclick="shareRef()">'+T("Отправить другу","Doʻstga yuborish")+'</button><div style="height:8px"></div><button class="btn sec" onclick="copyRef(this)">'+T("Скопировать ссылку","Havolani nusxalash")+'</button>'+nav();
+ if(!LG)pullLeagueOnce();
+}
+function shareRef(){hap("tap");const t=T("Учу английский в Orient English Express. Запишись на бесплатную диагностику уровня:","Orient English Express’da ingliz tilini oʻrganyapman. Bepul darajani aniqlashga yoziling:"),u="https://t.me/share/url?url="+encodeURIComponent(refLink())+"&text="+encodeURIComponent(t);
+ try{tg&&tg.openTelegramLink?tg.openTelegramLink(u):window.open(u,"_blank")}catch(e){window.open(u,"_blank")}}
+function copyRef(b){try{navigator.clipboard.writeText(refLink());b.textContent=T("Ссылка скопирована","Havola nusxalandi");hap("ok")}catch(e){}}
+/* Опрос: через 30 дней пользования, потом раз в месяц */
+let NPS={};
+function npsDue(){const now=Date.now();if(!P.first){P.first=now;saveP();return false}return initD()&&now-P.first>30*864e5&&(!P.npsAt||now-P.npsAt>30*864e5)}
+function npsAsk(){NPS={s:null,c:""};npsr()}
+function npsr(){
+ $("ov").innerHTML='<div class="bd" onclick="npsLater()"></div><div class="sheet pop nps"><b>'+T("Насколько вероятно, что вы порекомендуете нас другу?","Bizni doʻstingizga tavsiya qilish ehtimoli qanday?")+'</b><p>'+T("0 — точно нет, 10 — обязательно","0 — aslo, 10 — albatta")+'</p>'+
+ '<div class="npg">'+[0,1,2,3,4,5,6,7,8,9,10].map(i=>'<button class="'+(NPS.s===i?"on":"")+'" onclick="NPS.s='+i+';hap(\'tap\');npsr()">'+i+'</button>').join("")+'</div>'+
+ (NPS.s!==null?'<textarea id="npc" rows="2" placeholder="'+(NPS.s<=6?T("Что нам улучшить?","Nimani yaxshilashimiz kerak?"):T("Что вам нравится больше всего?","Sizga eng koʻp nima yoqadi?"))+'" oninput="NPS.c=this.value">'+esc(NPS.c)+'</textarea>':'')+
+ '<button class="btn" '+(NPS.s===null?'disabled':'')+' onclick="npsSend()">'+T("Отправить","Yuborish")+'</button><button class="btn sec" style="margin-top:8px" onclick="npsLater()">'+T("Позже","Keyinroq")+'</button></div>';
+}
+function npsLater(){P.npsAt=Date.now()-23*864e5;saveP();$("ov").innerHTML=""}
+function npsSend(){P.npsAt=Date.now();saveP();lgApi({action:"nps",score:NPS.s,comment:NPS.c});hap("ok");
+ $("ov").innerHTML='<div class="bd" onclick="$(\'ov\').innerHTML=\'\'"></div><div class="sheet pop nps"><b>'+T("Спасибо!","Rahmat!")+'</b><p>'+T("Ваш ответ поможет нам стать лучше.","Javobingiz bizga yanada yaxshi boʻlishga yordam beradi.")+'</p><button class="btn" onclick="$(\'ov\').innerHTML=\'\'">'+T("Закрыть","Yopish")+'</button></div>'}
 /* Практика: все упражнения в одном месте */
 function practice(){
  tab="practice";$("ov").innerHTML="";
  $("app").innerHTML='<p class="ey" style="margin-top:22px">'+T("Упражнения","Mashqlar")+'</p><h1>'+T("Практика","Mashq")+'</h1>'+
  '<div style="margin-top:26px"><button class="card" onclick="setup()"><span class="ic">I</span><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>'+
  '<button class="card" onclick="vocab()"><span class="ic">II</span><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
- '<button class="card" onclick="words()"><span class="ic">III</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button></div>'+nav();
+ '<button class="card" onclick="words()"><span class="ic">III</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button>'+
+ '<button class="card" onclick="sc(0)"><span class="ic">IV</span><span><b>Speaking club</b><p>'+T("Запись на разговорный клуб","Suhbat klubiga yozilish")+'</p></span></button></div>'+nav();
 }
 function profile(){
  const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=((P.reg&&P.reg.name)||((U.first_name||"?")+" "+(U.last_name||""))).trim(),lv=xpLv(P.xp);
@@ -349,6 +456,9 @@ function profile(){
  '<div class="lvc"><div class="row"><b>'+T("Уровень","Daraja")+' '+lv.l+'</b><span>'+lv.cur+' / '+lv.need+' XP</span></div><div class="bar"><i style="width:'+Math.round(lv.cur/lv.need*100)+'%"></i></div><small>'+T("До уровня "+(lv.l+1)+": "+(lv.need-lv.cur)+" XP","Keyingi darajagacha: "+(lv.need-lv.cur)+" XP")+'</small></div></div>'+
  '<h2>'+T("Статистика","Statistika")+'</h2><div class="grid">'+
  '<div class="stat"><b>'+I("star")+P.xp+'</b><p>'+T("Очки XP","XP ball")+'</p></div><div class="stat"><b>'+I("flame")+P.streak+'</b><p>'+T("Серия дней","Kunlar seriyasi")+'</p></div><div class="stat"><b>'+I("check")+P.solved+'</b><p>'+T("Решено","Yechildi")+'</p></div><div class="stat"><b>'+I("test")+acc+'%</b><p>'+T("Точность","Aniqlik")+'</p></div></div>'+
+ '<h2>'+T("Сообщество","Hamjamiyat")+'</h2><div class="ls">'+
+ '<button class="li" onclick="league()"><span class="ic2">'+I("star")+'</span>'+T("Лига недели","Hafta ligasi")+'<em>'+(LG&&LG.me.rank?T(LG.me.rank+" место",LG.me.rank+"-oʻrin"):"—")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
+ '<button class="li" onclick="invite()"><span class="ic2">'+I("up")+'</span>'+T("Пригласить друга","Doʻstni taklif qilish")+'<em>'+(LG?LG.me.invited:"")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button></div>'+
  '<h2>'+T("Настройки","Sozlamalar")+'</h2><div class="ls">'+
  '<button class="li" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')"><span class="ic2">'+I("globe")+'</span>'+T("Язык","Til")+'<em>'+(LANG=="uz"?"Oʻzbekcha":"Русский")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
  '<button class="li" onclick="reg()"><span class="ic2">'+I("pen")+'</span>'+T("Мой уровень и цель","Darajam va maqsadim")+'<em>'+esc((P.reg&&P.reg.lvl)||"—")+' · '+esc(goalL((P.reg&&P.reg.goal)||"—"))+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
