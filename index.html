@@ -241,8 +241,10 @@ function newsBlock(){
  if(NEWS===null||(NEWS&&!(NEWS.posts||[]).length))return '<div id="nws"></div>';
  const head='<div class="nwh"><h2>'+T("Новости и акции","Yangiliklar va aksiyalar")+'</h2>'+(NEWS?'<button class="lk2" onclick="openPost()">'+T("Все","Barchasi")+I("right")+'</button>':'')+'</div>';
  if(!NEWS)return '<div id="nws">'+head+'<div class="nwl">'+[1,2].map(()=>'<div class="nw skel"><span class="nwi sk" style="border-radius:0"></span><span class="nwb"><span class="sk" style="display:block;height:12px;width:40%"></span><span class="sk" style="display:block;height:12px;margin-top:10px"></span><span class="sk" style="display:block;height:12px;width:80%;margin-top:6px"></span></span></div>').join("")+'</div></div>';
- return '<div id="nws">'+head+'<div class="nwl">'+NEWS.posts.map(x=>'<button class="nw" onclick="openPost(\''+esc(x.id)+'\')">'+(x.img?'<span class="nwi" style="background-image:url(\''+encodeURI(x.img).replace(/'/g,"%27")+'\')">'+(x.video?'<span class="play">'+I("play")+'</span>':'')+'</span>':'<span class="nwi nwt"><img src="img/mark.png" alt=""></span>')+'<span class="nwb"><small>'+newsDate(x.date)+'</small><span class="nwx">'+esc(x.text||"")+'</span></span></button>').join("")+'</div></div>';
+ return '<div id="nws">'+head+'<div class="nwl">'+NEWS.posts.map(x=>'<button class="nw" onclick="openPost(\''+esc(x.id)+'\')">'+(x.img?'<span class="nwi" style="background-image:url(\''+encodeURI(x.img).replace(/'/g,"%27")+'\')">'+(x.video?'<span class="play">'+I("play")+'</span>':'')+'</span>':'<span class="nwi nwt"><img src="img/mark.png" alt=""></span>')+'<span class="nwb"><small>'+newsDate(x.date)+'</small><span class="nwx">'+esc(newsText(x.text))+'</span></span></button>').join("")+'</div></div>';
 }
+/* Посты в канале обычно на двух языках через линию «———»: показываем часть на языке приложения */
+function newsText(t){const p=String(t||"").split(/\n\s*[—–-]{2,}\s*\n/);return (p.length>1&&LANG=="uz"?p[1]:p[0]).trim()}
 function openPost(id){const u="https://t.me/"+((NEWS&&NEWS.channel)||"orient_english_official")+(id?"/"+id:"");try{tg&&tg.openTelegramLink?tg.openTelegramLink(u):window.open(u,"_blank")}catch(e){window.open(u,"_blank")}}
 async function pullNews(){
  if(!API_URL){if(!NEWS)NEWS=null;return}
