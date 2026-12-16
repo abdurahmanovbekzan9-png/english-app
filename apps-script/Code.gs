@@ -124,6 +124,7 @@ function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   if (d.action == "lead") return handleLead(d);      // заявки и запись на диагностику (файл leads)
   if (d.action == "verify") return handleVerify(d);  // вход студентов по номеру (файл students)
+  if (typeof CABINET_ACTIONS != "undefined" && CABINET_ACTIONS.indexOf(d.action) >= 0) return handleCabinet(d);  // кабинет студента и учителя (файл cabinet)
   if (typeof LEAGUE_ACTIONS != "undefined" && LEAGUE_ACTIONS.indexOf(d.action) >= 0) return handleLeague(d);  // лига, награды, speaking club, опрос (файл league)
   if (d.update_id !== undefined) return handleTelegramUpdate(d);   // бот: язык RU/UZ, кнопки записи (файл bot)
   if (tok()) { const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth"); d.uid = String(u.id); }

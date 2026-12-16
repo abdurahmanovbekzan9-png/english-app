@@ -44,12 +44,15 @@ function verifyStudent_(body) {
     if (!c || !c.contact) return { ok: null, reason: "bad_signature" };
     var contact = JSON.parse(c.contact);
     var phone = normPhone_(contact.phone_number);
+    // Учитель? (лист «Учителя», файл cabinet.gs)
+    var tch = typeof teacherByPhone_ == "function" ? teacherByPhone_(phone, contact.user_id) : null;
+    if (tch) return { ok: true, role: "teacher", name: tch.name, phone: "+" + phone };
     for (var r = 1; r < data.length; r++) {
       var phones = String(data[r][colPhone]).split(/[,;\/]/).map(normPhone_);
       if (phone && phones.indexOf(phone) >= 0) {
         sh.getRange(r + 1, colTg + 1).setValue(String(contact.user_id));
         sh.getRange(r + 1, colAt + 1).setValue(new Date());
-        return { ok: true, name: colName >= 0 ? String(data[r][colName]) : "", phone: "+" + phone };
+        return { ok: true, role: "student", name: colName >= 0 ? String(data[r][colName]) : "", phone: "+" + phone };
       }
     }
     return { ok: false, reason: "not_found", phone: "+" + phone };
@@ -59,8 +62,9 @@ function verifyStudent_(body) {
   var init = checkTelegramSignature_(String(body.init || ""), token);
   if (!init || !init.user) return { ok: null, reason: "bad_signature" };
   var uid = String(JSON.parse(init.user).id);
+  if (typeof teacherById_ == "function") { var tt = teacherById_(uid); if (tt) return { ok: true, role: "teacher", name: tt.name }; }
   for (var k = 1; k < data.length; k++) {
-    if (String(data[k][colTg]) == uid) return { ok: true, name: colName >= 0 ? String(data[k][colName]) : "" };
+    if (String(data[k][colTg]) == uid) return { ok: true, role: "student", name: colName >= 0 ? String(data[k][colName]) : "" };
   }
   return { ok: false, reason: "not_found" };
 }
