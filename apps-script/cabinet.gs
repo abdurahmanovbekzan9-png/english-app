@@ -132,6 +132,30 @@ function studentsSheetForSync_() {
 function teachersSheet_() { return mkSheet_(TEACHERS_SHEET, ["Имя (как в amoCRM)", "Телефон", "Telegram ID", "Вход"]); }   // mkSheet_ — из league.gs
 function attSheet_() { return mkSheet_(ATT_SHEET, ["Дата урока", "Время группы", "Учитель", "amo контакт", "Ученик", "Был", "Отметил (Telegram ID)", "Когда отмечено"]); }
 
+/* ---------- Демо-группа (для проверки, к amoCRM не относится) ---------- */
+var DEMO_SHEET = "Демо-группа";
+function demoSheet_() { return mkSheet_(DEMO_SHEET, ["Учитель (как в листе «Учителя»)", "Время", "Ученик", "ID"]); }
+/** Строки демо-группы в том же виде, что и лист «Студенты». */
+function demoRows_() {
+  var sh = book_().getSheetByName(DEMO_SHEET);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).filter(function (r) { return r[0] && r[2]; }).map(function (r, i) {
+    return [String(r[2]), "", "ДЕМО", String(r[0]), String(r[1]), "", "", "", "", String(r[3] || "demo-" + (i + 1)), "", ""];
+  });
+}
+/** Один раз: заполняет «Учителя» работающими преподавателями (без телефонов) и создаёт демо-группу для Bekjan. */
+function setupDemo() {
+  var names = ["Adkham", "Mushtari", "Shokhnazar", "Feruza Nazarova", "Reyana", "Nafisa", "Saida", "Bekjan", "Mahmuda", "Omina", "Dilfuza",
+               "Azizbek", "Sabrina K", "Mukhlisa new", "Gulayim", "Yana", "Aisha", "Islomjon", "Esfir", "Madina", "Xulkar", "Namozbek"];
+  var t = teachersSheet_(), have = t.getDataRange().getValues().slice(1).map(function (r) { return String(r[0]).trim(); });
+  names.filter(function (n) { return have.indexOf(n) < 0; }).forEach(function (n) { t.appendRow([n, "", "", ""]); });
+  var d = demoSheet_();
+  if (d.getLastRow() < 2) [["Bekjan", "ДЕМО 10:00", "Азиз Каримов (ДЕМО)", "demo-1"], ["Bekjan", "ДЕМО 10:00", "Дилноза Рахимова (ДЕМО)", "demo-2"],
+    ["Bekjan", "ДЕМО 10:00", "Малика Султанова (ДЕМО)", "demo-3"], ["Bekjan", "ДЕМО 18:00", "Тимур Хасанов (ДЕМО)", "demo-4"], ["Bekjan", "ДЕМО 18:00", "Нодира Юсупова (ДЕМО)", "demo-5"]]
+    .forEach(function (r) { d.appendRow(r); });
+  console.log("Готово: «Учителя» — " + names.length + " имён (телефоны впишите сами), «Демо-группа» — 5 вымышленных учеников у Bekjan");
+}
+
 /** Учитель по номеру телефона (для входа). Записывает Telegram ID. */
 function teacherByPhone_(phone, tgId) {
   var sh = teachersSheet_(), data = sh.getDataRange().getValues();
@@ -198,7 +222,7 @@ function cabGroups_(u, d) {
   var t = teacherById_(u.id);
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_(), minTo = addDays_(today_(), -TEACHER_DAYS_BACK);
-  var sh = book_().getSheetByName(STUDENTS_SHEET), data = sh ? sh.getDataRange().getValues().slice(1) : [];
+  var sh = book_().getSheetByName(STUDENTS_SHEET), data = (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_());
   var marks = {};
   attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (sdate_(a[0]) == date) marks[String(a[3])] = Number(a[5]) ? 1 : 0; });
   var g = {};
@@ -221,7 +245,7 @@ function cabMark_(u, d) {
   var marks = d.marks || {}, ids = Object.keys(marks);
   if (!ids.length) return { ok: false, reason: "empty" };
   var sh = book_().getSheetByName(STUDENTS_SHEET), names = {};
-  (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) { if (String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) names[String(r[9])] = String(r[0]); });
+  (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_()).forEach(function (r) { if (String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) names[String(r[9])] = String(r[0]); });
   ids = ids.filter(function (id) { return names[id] != null; });   // только ученики этого учителя
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {

@@ -325,7 +325,7 @@ async function load(){
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
  else{if(P.role!="student"){const r=await cloudGet("role");if(r=="student"){P.role=r;saveP()}}
   (P.role=="student"||P.reg)?enterStudent(1):welcome();}
- splash(0);if(SHOW_NEWS)pullNews();pullLeagueOnce();if(STUDENT_LOGIN&&P.verified)pullCab();if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
+ splash(0);if(SHOW_NEWS)pullNews();pullLeagueOnce();if(P.verified)pullCab();if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
@@ -523,6 +523,7 @@ function profile(){
  '<h2>'+T("Настройки","Sozlamalar")+'</h2><div class="ls">'+
  '<button class="li" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')"><span class="ic2">'+I("globe")+'</span>'+T("Язык","Til")+'<em>'+(LANG=="uz"?"Oʻzbekcha":"Русский")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
  '<button class="li" onclick="reg()"><span class="ic2">'+I("pen")+'</span>'+T("Мой уровень и цель","Darajam va maqsadim")+'<em>'+esc((P.reg&&P.reg.lvl)||"—")+' · '+esc(goalL((P.reg&&P.reg.goal)||"—"))+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
+ (!P.verified?'<button class="li" onclick="studentLogin()"><span class="ic2">'+I("phone")+'</span>'+T("Вход по номеру (преподаватели)","Raqam orqali kirish (oʻqituvchilar)")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>':'')+
  '<button class="li" onclick="P.role=\'\';saveP();welcome()"><span class="ic2">'+I("door")+'</span>'+T("Экран выбора","Bosh ekran")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button></div>'+nav();
 }
 const chips=(k,opts)=>'<div class="chips">'+opts.map(o=>'<button class="chip '+(F[k]==o[0]?"on":"")+'" onclick="F.'+k+'=\''+o[0]+'\';setup()">'+o[1]+'</button>').join("")+'</div>';
