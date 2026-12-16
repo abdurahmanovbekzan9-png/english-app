@@ -17,17 +17,20 @@
  * и поставит триггер) → новая версия развертывания.
  */
 
-var CABINET_ACTIONS = ["me", "tgroups", "tmark"];
+var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson"];
 var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
-var TEACHERS_SHEET = "Учителя", ATT_SHEET = "Посещаемость";
-var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход"];
+var TEACHERS_SHEET = "Учителя", ATT_SHEET = "Посещаемость", LESSONS_SHEET = "Уроки";
+var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход", "Telegram"];
 var TEACHER_DAYS_BACK = 7;   // учитель видит ученика ещё неделю после окончания оплаты
+var TEACHER_DAYS_AHEAD = 2;  // учитель работает с уроками на сегодня, завтра и послезавтра
+// Длительность урока (часы): группа 2, онлайн 1, индив 1 (индив учитель может поменять на 2 в приложении)
+var LESSON_HOURS = { group: 2, online: 1, indiv: 1 };
 
 /** Запустить один раз. */
 function setupCabinet() {
-  teachersSheet_(); attSheet_();
+  teachersSheet_(); attSheet_(); lessonsSheet_();
   syncStudents();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() == "syncStudents") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("syncStudents").timeBased().everyHours(3).create();
@@ -88,7 +91,9 @@ function syncStudents() {
     ((j && j._embedded && j._embedded.contacts) || []).forEach(function (c) {
       var ph = (c.custom_fields_values || []).filter(function (x) { return x.field_code == "PHONE"; })
         .map(function (x) { return x.values.map(function (v) { return normPhone_(v.value); }).join(", "); }).join(", ");   // normPhone_ — из students.gs
-      cont[c.id] = { name: c.name || ((c.first_name || "") + " " + (c.last_name || "")).trim(), phone: ph };
+      var tgl = (c.custom_fields_values || []).filter(function (x) { return /telegram/i.test(x.field_name || ""); })
+        .map(function (x) { return x.values[0] ? tgLogin_(x.values[0].value) : ""; }).filter(Boolean)[0] || "";
+      cont[c.id] = { name: c.name || ((c.first_name || "") + " " + (c.last_name || "")).trim(), phone: ph, tg: tgl };
     });
   });
 
@@ -105,18 +110,25 @@ function syncStudents() {
   for (var r = 1; r < data.length; r++) if (data[r][10]) String(data[r][1]).split(/,\s*/).forEach(function (p) { if (p) old[p] = [data[r][10], data[r][11]]; });
 
   var rows = ids.map(function (id) {
-    var c = cont[id] || { name: "", phone: "" }, cu = cust[id], to = cu ? d_(cu.next_date) : "", from = "";
+    var c = cont[id] || { name: "", phone: "", tg: "" }, cu = cust[id], to = cu ? d_(cu.next_date) : "", from = "";
     if (to) { var x = new Date(to + "T00:00:00Z"); x.setUTCMonth(x.getUTCMonth() - 1); from = Utilities.formatDate(x, "UTC", "yyyy-MM-dd"); }
     var keep = c.phone.split(/,\s*/).map(function (p) { return old[p]; }).filter(Boolean)[0] || ["", ""];
     return [c.name, c.phone, stu[id], cu ? fv_(cu, CF.teacher) : "", cu ? fv_(cu, CF.time) : "", cu ? fv_(cu, CF.course) : "", cu ? fv_(cu, CF.lang) : "",
-            from, to, id, keep[0], keep[1]];
+            from, to, id, keep[0], keep[1], c.tg];
   }).filter(function (r) { return r[1]; });
   rows.sort(function (a, b) { return String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
 
+  sh.getRange(1, 1, 1, STUDENTS_HEAD.length).setValues([STUDENTS_HEAD]).setFontWeight("bold");
   sh.getRange(2, 1, Math.max(sh.getLastRow(), 2), STUDENTS_HEAD.length).clearContent();
   if (rows.length) sh.getRange(2, 1, rows.length, STUDENTS_HEAD.length).setNumberFormat("@").setValues(rows);
   PropertiesService.getScriptProperties().setProperty("STUDENTS_SYNC", new Date().toISOString() + " · " + rows.length);
   console.log("Студентов: " + rows.length + " (сделок " + leads.length + ", с учителем " + rows.filter(function (r) { return r[3]; }).length + "), " + Math.round((Date.now() - t0) / 1000) + " сек");
+}
+
+/** Telegram логин из amoCRM: «@name», «name» или ссылка t.me/name → name */
+function tgLogin_(v) {
+  var m = String(v || "").trim().match(/(?:t\.me\/|@)?([A-Za-z][A-Za-z0-9_]{4,31})$/);
+  return m ? m[1] : "";
 }
 
 /** Лист «Студенты». Если там старый список без колонки «amo контакт» — он сохраняется как «Студенты (старый)». */
@@ -130,6 +142,7 @@ function studentsSheetForSync_() {
   return sh;
 }
 function teachersSheet_() { return mkSheet_(TEACHERS_SHEET, ["Имя (как в amoCRM)", "Телефон", "Telegram ID", "Вход"]); }   // mkSheet_ — из league.gs
+function lessonsSheet_() { return mkSheet_(LESSONS_SHEET, ["Дата урока", "Учитель", "Время группы", "Тип", "Часов", "Тема", "Изменил (Telegram ID)", "Когда"]); }
 function attSheet_() { return mkSheet_(ATT_SHEET, ["Дата урока", "Время группы", "Учитель", "amo контакт", "Ученик", "Был", "Отметил (Telegram ID)", "Когда отмечено"]); }
 
 /* ---------- Демо-группа (для проверки, к amoCRM не относится) ---------- */
@@ -140,7 +153,7 @@ function demoRows_() {
   var sh = book_().getSheetByName(DEMO_SHEET);
   if (!sh) return [];
   return sh.getDataRange().getValues().slice(1).filter(function (r) { return r[0] && r[2]; }).map(function (r, i) {
-    return [String(r[2]), "", "ДЕМО", String(r[0]), String(r[1]), "", "", "", "", String(r[3] || "demo-" + (i + 1)), "", ""];
+    return [String(r[2]), "", "ДЕМО", String(r[0]), String(r[1]), "", "", "", "", String(r[3] || "demo-" + (i + 1)), "", "", ""];
   });
 }
 /** Один раз: заполняет «Учителя» работающими преподавателями (без телефонов) и создаёт демо-группу для Bekjan. */
@@ -183,6 +196,7 @@ function handleCabinet(d) {
     else if (d.action == "me") out = cabMe_(u);
     else if (d.action == "tgroups") out = cabGroups_(u, d);
     else if (d.action == "tmark") out = cabMark_(u, d);
+    else if (d.action == "tlesson") out = cabLesson_(u, d);
     else out = { ok: false, reason: "action" };
   } catch (err) { console.error("cabinet: " + err); out = { ok: false, reason: "error" }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -217,23 +231,78 @@ function cabMe_(u) {
     recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) } };
 }
 
-/** Группы учителя (учитель + время) и отметки за выбранную дату. */
-function cabGroups_(u, d) {
-  var t = teacherById_(u.id);
-  if (!t) return { ok: false, reason: "not_teacher" };
-  var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_(), minTo = addDays_(today_(), -TEACHER_DAYS_BACK);
+/** Тип урока: онлайн (этап amoCRM «Online…» или слово «онлайн» во времени), индив (1 ученик), иначе группа. */
+function lessonType_(time, list) {
+  if (/online|онлайн/i.test(time) || list.some(function (x) { return /online/i.test(x.stage); })) return "online";
+  return list.length == 1 ? "indiv" : "group";
+}
+/** Начало урока «06:00» из поля «Время» и конец по длительности. */
+function lessonRange_(time, hours) {
+  var m = String(time).match(/(\d{1,2})[:.](\d\d)/);
+  if (!m) return "";
+  var st = Number(m[1]) * 60 + Number(m[2]), en = (st + hours * 60) % 1440, f = function (x) { return ("0" + Math.floor(x / 60)).slice(-2) + ":" + ("0" + x % 60).slice(-2); };
+  return f(st) + "–" + f(en);
+}
+/** Строки учителя (лист «Студенты» + демо), сгруппированные по времени. */
+function teacherGroups_(t) {
+  var minTo = addDays_(today_(), -TEACHER_DAYS_BACK);
   var sh = book_().getSheetByName(STUDENTS_SHEET), data = (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_());
-  var marks = {};
-  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (sdate_(a[0]) == date) marks[String(a[3])] = Number(a[5]) ? 1 : 0; });
   var g = {};
   data.forEach(function (r) {
     if (String(r[3]).trim().toLowerCase() != t.name.toLowerCase()) return;
     if (sdate_(r[8]) && sdate_(r[8]) < minTo) return;
     var k = String(r[4] || "—");
-    (g[k] = g[k] || []).push({ id: String(r[9]), n: String(r[0]), to: sdate_(r[8]), m: marks[String(r[9])] });
+    (g[k] = g[k] || []).push({ id: String(r[9]), n: String(r[0]), to: sdate_(r[8]), stage: String(r[2]),
+      ph: String(r[1]).split(/,\s*/)[0] || "", tg: String(r[12] || "") });
   });
-  var groups = Object.keys(g).sort().map(function (k) { return { time: k, list: g[k].sort(function (a, b) { return a.n.localeCompare(b.n); }) }; });
+  return g;
+}
+
+/** Группы учителя (учитель + время) на выбранную дату: тип, время, тема, ученики с отметками. */
+function cabGroups_(u, d) {
+  var t = teacherById_(u.id);
+  if (!t) return { ok: false, reason: "not_teacher" };
+  var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_();
+  var g = teacherGroups_(t), marks = {};
+  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (sdate_(a[0]) == date) marks[String(a[3])] = Number(a[5]) ? 1 : 0; });
+  // Уроки учителя: тема на эту дату, тема прошлого урока, выбранная длительность
+  var les = {};
+  lessonsSheet_().getDataRange().getValues().slice(1).forEach(function (r) {
+    if (String(r[1]).trim().toLowerCase() != t.name.toLowerCase()) return;
+    var k = String(r[2]), d0 = sdate_(r[0]), x = les[k] = les[k] || {};
+    if (d0 == date) { x.topic = String(r[5] || ""); if (Number(r[4])) x.h = Number(r[4]); }
+    if (d0 < date && String(r[5]) && (!x.prevD || d0 > x.prevD)) { x.prevD = d0; x.prev = String(r[5]); }
+    if (Number(r[4]) && (!x.hD || d0 > x.hD)) { x.hD = d0; x.lastH = Number(r[4]); }
+  });
+  var groups = Object.keys(g).map(function (k) {
+    var list = g[k].sort(function (a, b) { return a.n.localeCompare(b.n); }), type = lessonType_(k, list), x = les[k] || {};
+    var h = type == "indiv" ? (x.h || x.lastH || LESSON_HOURS.indiv) : LESSON_HOURS[type];
+    return { time: k, type: type, h: h, range: lessonRange_(k, h), demo: /ДЕМО/.test(k) ? 1 : 0, topic: x.topic || "", prev: x.prev || "",
+      list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, ph: s.ph, tg: s.tg, m: marks[s.id] }; }) };
+  }).sort(function (a, b) { return (a.range || a.time).localeCompare(b.range || b.time); });
   return { ok: true, teacher: t.name, date: date, groups: groups, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
+}
+
+/** Тема урока и длительность (для индива) на дату. Одна строка на дату + учителя + время группы. */
+function cabLesson_(u, d) {
+  var t = teacherById_(u.id);
+  if (!t) return { ok: false, reason: "not_teacher" };
+  var date = String(d.date || ""), today = today_(), time = String(d.time || "");
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > addDays_(today, TEACHER_DAYS_AHEAD) || date < addDays_(today, -14)) return { ok: false, reason: "date" };
+  var g = teacherGroups_(t);
+  if (!g[time]) return { ok: false, reason: "group" };   // только свои группы
+  var type = lessonType_(time, g[time]), topic = String(d.topic == null ? "" : d.topic).slice(0, 150);
+  var h = type == "indiv" ? (Number(d.h) == 2 ? 2 : 1) : LESSON_HOURS[type];
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = lessonsSheet_(), all = sh.getDataRange().getValues(), row = -1, old = null;
+    for (var r = 1; r < all.length; r++) if (sdate_(all[r][0]) == date && String(all[r][2]) == time && String(all[r][1]).trim().toLowerCase() == t.name.toLowerCase()) { row = r + 1; old = all[r]; break; }
+    if (d.topic == null && old) topic = String(old[5] || "");   // меняли только длительность
+    var vals = [[date, t.name, time, type, h, topic, u.id, new Date()]];
+    if (row > 0) sh.getRange(row, 1, 1, 8).setValues(vals);
+    else { sh.getRange(sh.getLastRow() + 1, 1, 1, 8).setValues(vals); sh.getRange(sh.getLastRow(), 1).setNumberFormat("@").setValue(date); }
+  } finally { lock.releaseLock(); }
+  return { ok: true, topic: topic, h: h, range: lessonRange_(time, h) };
 }
 
 /** Сохраняет отметки: marks = { "id контакта": 1 | 0 }. Повторная отметка за ту же дату заменяет старую. */
@@ -241,7 +310,7 @@ function cabMark_(u, d) {
   var t = teacherById_(u.id);
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = String(d.date || ""), today = today_();
-  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > today || date < addDays_(today, -14)) return { ok: false, reason: "date" };
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > addDays_(today, TEACHER_DAYS_AHEAD) || date < addDays_(today, -14)) return { ok: false, reason: "date" };
   var marks = d.marks || {}, ids = Object.keys(marks);
   if (!ids.length) return { ok: false, reason: "empty" };
   var sh = book_().getSheetByName(STUDENTS_SHEET), names = {};

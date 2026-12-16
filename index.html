@@ -256,6 +256,12 @@ html.hb,html.hb body{background:var(--bg)}
 .lgr.att.no>span:last-child{color:var(--bad)}
 .lgr .exp{font-style:normal;color:var(--bad);font-size:11px;margin-left:6px}
 .lgr .bad{color:var(--bad)}
+.lgr.tst{align-items:center}.lgr.tst .nm{flex:1;min-width:0}.lgr.tst .nm b{display:block;font-weight:500;font-size:15px}.lgr.tst .nm small{display:block;margin-top:3px;color:var(--s);font-size:12.5px}
+.lgr.tst .nm a{color:var(--s);text-decoration:underline;text-underline-offset:2px}.lgr.tst .mk{flex:none;min-width:84px;padding:9px 12px;border:1px solid var(--au);background:none;color:var(--au);font:inherit;font-size:13px;border-radius:4px;cursor:pointer}
+.lgr.tst.no .nm b{color:var(--s);text-decoration:line-through}.lgr.tst.no .mk{border-color:var(--bad);color:var(--bad)}
+.ttop{font-family:var(--serif);color:var(--t);font-size:22px;line-height:1.25;margin:6px 0 0}.tno{color:var(--s);font-family:Inter,sans-serif;font-size:14px}
+.li.on{color:var(--au)}.tgc p{margin-top:3px}.tcnt{font-family:Inter,sans-serif;font-size:12px;color:var(--s);font-weight:400;margin-left:6px}
+.tlk{display:block;width:100%;margin-top:14px;border:0;background:none;color:var(--s);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
 <script>
@@ -278,8 +284,8 @@ function isDark(){try{return !!((tg&&tg.colorScheme)?tg.colorScheme=="dark":(win
 function applyTheme(){document.documentElement.classList.toggle("dk",isDark());try{const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();tg&&tg.setHeaderColor&&tg.setHeaderColor(c);tg&&tg.setBackgroundColor&&tg.setBackgroundColor(c)}catch(e){}}
 applyTheme();try{tg&&tg.onEvent&&tg.onEvent("themeChanged",applyTheme)}catch(e){}
 /* Кнопка «Назад» Telegram */
-function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
-function syncBack(){try{if(!tg||!tg.BackButton)return;tab=="welcome"?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
+function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(isTeacher()){tab=="tall"?tgg():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
+function syncBack(){try{if(!tg||!tg.BackButton)return;(tab=="welcome"||(tab=="tg"||tab=="tprof")&&isTeacher())?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
 try{tg&&tg.BackButton&&tg.BackButton.onClick(onBack)}catch(e){}
 const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:"Гость"};
 /* ===== Язык интерфейса: русский / узбекский =====
@@ -321,7 +327,8 @@ async function load(){
  const d=new Date().toDateString();if(P.last!==d){const y=new Date(Date.now()-864e5).toDateString();if(P.last!==y)P.streak=0;saveP()}
  try{if(!localStorage.getItem("lang")&&!/[?&]lang=/.test(location.search)){const cl=await cloudGet("lang");if(cl=="uz"||cl=="ru"){LANG=cl;localStorage.setItem("lang",cl)}}}catch(e){}
  await pullProfile();
- if(STUDENT_LOGIN){if(!P.verified){const v=await cloudGet("verified");if(v){P.verified=v;saveP()}}
+ if(isTeacher()){enterTeacher();recheckStudent()}
+ else if(STUDENT_LOGIN){if(!P.verified){const v=await cloudGet("verified");if(v){P.verified=v;saveP()}}
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
  else{if(P.role!="student"){const r=await cloudGet("role");if(r=="student"){P.role=r;saveP()}}
   (P.role=="student"||P.reg)?enterStudent(1):welcome();}
@@ -330,7 +337,7 @@ async function load(){
  pullW().then(()=>{if($("nw"))words()});
 }
 function nav(){syncBack();const t=[["home",T("Главная","Asosiy"),"tab='home';view()"],["books",T("Книги","Kitoblar"),"books()"],["practice",T("Практика","Mashq"),"practice()"],["profile",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'"><small>'+x[1]+'</small></button>').join("")+'</div>'}
-function view(){ $("ov").innerHTML=""; tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():tab=="league"?league():tab=="my"?myLessons():tab=="tg"?tgr():home() }
+function view(){ $("ov").innerHTML=""; if(isTeacher()){tab=="tprof"?tProfile():tab=="tgg"&&TG.cur>=0?tgg():tab=="tall"&&TG.cur>=0?tAll():TG.groups?tgr():tGroups();return} tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():tab=="league"?league():tab=="my"?myLessons():tab=="tg"?tgr():home() }
 /* ===== Новости и акции: последние посты Telegram-канала центра (обновляет Apps Script, файл news.gs) ===== */
 let NEWS;try{NEWS=JSON.parse(localStorage.getItem("news")||"null")||undefined}catch(e){}
 const MON={ru:["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"],uz:["yan","fev","mar","apr","may","iyn","iyl","avg","sen","okt","noy","dek"]};
@@ -453,7 +460,7 @@ function npsSend(){P.npsAt=Date.now();saveP();lgApi({action:"nps",score:NPS.s,co
 /* ===== Кабинет: «Мои занятия» студента и «Мои группы» учителя (сервер: apps-script/cabinet.gs) ===== */
 let CAB=null;try{CAB=JSON.parse(localStorage.getItem("cab_"+U.id)||"null")}catch(e){}
 const fD=s=>s?String(s).slice(8,10)+"."+String(s).slice(5,7):"—";
-async function pullCab(){if(!initD())return;const j=await lgApi({action:"me"});if(j&&j.ok){CAB=j;P.teacher=j.teacher?1:0;saveP();try{localStorage.setItem("cab_"+U.id,JSON.stringify(j))}catch(e){}if(tab=="home"&&!$("ov").innerHTML&&document.querySelector(".stl"))home();if(tab=="my")myLessons()}}
+async function pullCab(){if(!initD())return;const j=await lgApi({action:"me"});if(j&&j.ok){CAB=j;P.teacher=j.teacher?1:0;saveP();try{localStorage.setItem("cab_"+U.id,JSON.stringify(j))}catch(e){}if(!isTeacher()&&tab=="home"&&!$("ov").innerHTML&&document.querySelector(".stl"))home();if(tab=="my")myLessons()}}
 function cabCard(){let h="";
  if(P.teacher)h+='<button class="card" onclick="tGroups()"><span><b>'+T("Мои группы","Guruhlarim")+'</b><p>'+T("Отметить посещаемость","Davomatni belgilash")+'</p></span></button>';
  const s=CAB&&CAB.student;if(s)h+='<button class="card" onclick="myLessons()"><span><b>'+T("Мои занятия","Darslarim")+'</b><p>'+(s.to?T("Оплачено до "+fD(s.to)+" · осталось уроков: "+s.left,fD(s.to)+" gacha toʻlangan · qolgan darslar: "+s.left):T("Посещаемость и оплата","Davomat va toʻlov"))+'</p></span></button>';
@@ -469,37 +476,102 @@ function myLessons(){
  '<h2>'+T("Последние уроки","Oxirgi darslar")+'</h2>'+(s.recent.length?'<div class="lgt">'+s.recent.map(a=>'<div class="lgr"><span class="rk">'+fD(a.d)+'</span><b>'+(a.ok?T("Был на уроке","Darsda boʻldi"):T("Пропуск","Qoldirildi"))+'</b><span class="'+(a.ok?"":"bad")+'">'+(a.ok?"✓":"—")+'</span></div>').join("")+'</div>':'<p class="lgn0">'+T("Отметок пока нет. Их ставит преподаватель после урока.","Hozircha belgilar yoʻq. Ularni oʻqituvchi darsdan keyin qoʻyadi.")+'</p>'))+nav();
  if(!s)pullCab();
 }
-/* Учитель: группы и отметки */
-let TG={date:"",groups:null,cur:-1,m:{},msg:""};
-const tday=k=>{const d=new Date(Date.now()+5*36e5-k*864e5);return d.toISOString().slice(0,10)};
+/* ===== Кабинет преподавателя: отдельное приложение без студенческих разделов =====
+   Группы на сегодня / завтра / послезавтра → тема по Grammar Schedule → ученики «был / не был» */
+const GRAMMAR=[
+[1,"Местоимения 1, 2"],[1,"Приветствие, прощание (304)"],[1,"To be +/-/? (6) 1-3 дня"],[1,"Как задавать вопросы (3), как принято отвечать (5)"],
+[1,"Специальные вопросы words (4), специальные вопросы (7)"],[1,"Обращение, благодарность (806)"],[1,"Present Continuous (8, 9)"],[1,"Present Simple (10)"],
+[1,"Вопросы Present Simple (11)"],[1,"Спец Present Simple (12)"],[1,"Test Is VS Does (302)"],[1,"Глаголы состояния (14)"],
+[1,"Цифры синхрон переводчик (28)"],[1,"Цифры 100-999 (46)"],[1,"Past Simple (15, 16, 17), притяжательные местоимения"],[1,"Test Базовые времена (18)"],
+[1,"Present Perfect (19)"],[1,"Неправильные глаголы (100)"],[1,"Неправильные глаголы (101)"],[1,"Неправильные глаголы (102)"],
+[1,"Неправильные глаголы (103)"],[1,"Предлоги места (20)"],[1,"Артикли (24)"],[1,"Much, many, few, little (25), существительные (811)"],
+[1,"Future Simple (21)"],[1,"Просьба и отказ (23)"],
+[2,"Test 5 tenses (22)"],[2,"Gonna (33)"],[2,"Do / be / get (54)"],[2,"Will VS Gonna (53)"],[2,"Предлоги времени (52)"],[2,"Some / Any (45)"],
+[2,"There is, there are (35)"],[2,"That / This / It (602)"],[2,"Сравнительные степени прилагательных (51)"],[2,"Прилагательные (802), сравнительные выражения (803)"],
+[2,"Косвенные вопросы (41)"],[2,"Me too / Me neither (39)"],[2,"Modal verbs (401)"],[2,"Modal verbs gotta (402)"],[2,"Наречия (814)"],[2,"It takes (44)"],
+[2,"Passive Voice"],[2,"Отель (820, 821), Possessive Case (56)"],[2,"Present Perfect Continuous (27)"],[2,"Simple VS Perfect (26)"],
+[2,"Неправильные глаголы test (104)"],[2,"Неправильные глаголы (105)"],[2,"Аэропорт"],[2,"Таможня"],[2,"Complex Object (49)"],[2,"Я видел, как он открыл (49)"],
+[2,"Complex Object (203)"],[2,"Мне помыли машину (50)"],[2,"Неправильные глаголы (106)"],[2,"Неправильные глаголы (107)"],[2,"If / When (29)"],[2,"Вопрос ever (47)"],
+[2,"Неправильные глаголы (108)"],[2,"Неправильные глаголы (109)"],
+[3,"Past Continuous (30)"],[3,"Не важно (48)"],[3,"Used to (31)"],[3,"Неправильные глаголы (110)"],[3,"To forget / to leave (816)"],[3,"To take a test (817)"],
+[3,"Modal Verbs (403)"],[3,"Неправильные глаголы (111)"],[3,"With / from / to (37)"],[3,"Разговорные фразы (801)"],[3,"Gerund (201)"],[3,"Фразовые глаголы (501)"],
+[3,"Gerund and Infinitive (202)"],[3,"Разговорные фразы (808)"],[3,"Conditional 2 (42)"],[3,"Фразовые глаголы (502)"],[3,"Past Perfect (32)"],[3,"Разговорные фразы (814)"],
+[3,"Фразовые глаголы (503)"],[3,"Разговорные фразы (815)"],[3,"Past Perfect Continuous (34)"],[3,"Фразовые глаголы (504)"],[3,"Say, Tell, Talk, Speak (818)"],[3,"Future in the Past (40)"],
+[3,"Фразовые глаголы (505)"],[3,"Modal Verbs (404)"],[3,"Фразовые глаголы (506)"],[3,"Conditional 3 (43)"],[3,"Все времена Past (36)"],[3,"Test All Tenses (303)"]];
+let TG={date:"",groups:null,cur:-1,m:{},msg:"",err:0};
+const isTeacher=()=>!!(P.teacher&&P.verified);
+const tday=k=>{const d=new Date(Date.now()+5*36e5+k*864e5);return d.toISOString().slice(0,10)};   // k дней вперёд, время Ташкента
+const tType=g=>(g.demo?"ДЕМО · ":"")+(g.type=="online"?T("Онлайн","Onlayn"):g.type=="indiv"?T("Индив","Individual"):T("Группа","Guruh"));
+const tWhen=g=>g.range||esc(g.time);
+function tnav(){syncBack();const t=[["tg",T("Группы","Guruhlar"),"TG.cur=-1;tGroups()"],["tprof",T("Профиль","Profil"),"tProfile()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'"><small>'+x[1]+'</small></button>').join("")+'</div>'}
+function enterTeacher(){document.documentElement.classList.remove("hb");applyTheme();TG.cur=-1;tGroups(tday(0))}
 async function tGroups(date){
- tab="tg";TG.date=date||TG.date||tday(0);TG.cur=-1;TG.groups=null;TG.msg="";tgr();
- const j=await lgApi({action:"tgroups",date:TG.date});
+ tab="tg";$("ov").innerHTML="";TG.cur=-1;TG.date=date||TG.date||tday(0);if(TG.date<tday(0)||TG.date>tday(2))TG.date=tday(0);
+ TG.groups=null;tgr();
+ const d0=TG.date,j=await lgApi({action:"tgroups",date:d0});if(d0!=TG.date)return;
  TG.groups=j&&j.ok?j.groups:[];TG.err=!(j&&j.ok);if(tab=="tg")tgr();
 }
 function tgr(){
- const days=[0,1,2,3].map(k=>tday(k)),dl=k=>k==0?T("Сегодня","Bugun"):k==1?T("Вчера","Kecha"):fD(days[k]);
- $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'home\';view()" aria-label="Назад">'+I("back")+'</button></div>'+
- '<p class="ey">'+T("Кабинет преподавателя","Oʻqituvchi kabineti")+'</p><h1>'+T("Мои группы","Guruhlarim")+'</h1>'+
- '<div class="chips" style="margin-top:16px">'+days.map((d,k)=>'<button class="chip '+(TG.date==d?"on":"")+'" onclick="tGroups(\''+d+'\')">'+dl(k)+'</button>').join("")+'</div>'+TG.msg+
+ tab="tg";TG.cur=-1;const dl=k=>k==0?T("Сегодня","Bugun"):k==1?T("Завтра","Ertaga"):T("Послезавтра","Indinga");
+ $("app").innerHTML='<p class="ey" style="margin-top:22px">'+T("Кабинет преподавателя","Oʻqituvchi kabineti")+'</p><h1>'+T("Мои группы","Guruhlarim")+'</h1>'+
+ '<div class="chips" style="margin-top:16px">'+[0,1,2].map(k=>'<button class="chip '+(TG.date==tday(k)?"on":"")+'" onclick="hap(\'tap\');tGroups(\''+tday(k)+'\')">'+dl(k)+' <small style="opacity:.6">'+fD(tday(k))+'</small></button>').join("")+'</div>'+TG.msg+
  (TG.groups==null?'<p class="lgn0">'+T("Загружаем группы…","Guruhlar yuklanmoqda…")+'</p>':
   TG.err?'<p class="lgn0">'+T("Не получилось загрузить. Проверьте интернет или спросите администратора, внесён ли ваш номер в лист «Учителя».","Yuklab boʻlmadi. Internetni tekshiring yoki administratordan raqamingiz «Учителя» varagʻiga kiritilganini soʻrang.")+'</p>':
   !TG.groups.length?'<p class="lgn0">'+T("В amoCRM пока нет учеников с вами в поле «Учитель». Попросите администратора проверить.","amoCRM’da «Учитель» maydonida siz koʻrsatilgan oʻquvchilar hali yoʻq. Administratordan tekshirishni soʻrang.")+'</p>':
-  '<div style="margin-top:18px">'+TG.groups.map((g,i)=>{const done=g.list.filter(x=>x.m!==undefined).length;return '<button class="card" onclick="tGroup('+i+')"><span class="ic">'+esc(g.time)+'</span><span><b>'+T("Группа","Guruh")+'</b><p>'+T("учеников: ","oʻquvchilar: ")+g.list.length+' · '+(done==g.list.length?T("отмечено","belgilandi"):T("отмечено "+done+" из "+g.list.length,done+" / "+g.list.length+" belgilandi"))+'</p></span></button>'}).join("")+'</div>')+nav();
+  '<div style="margin-top:18px">'+TG.groups.map((g,i)=>{const done=g.list.filter(x=>x.m!==undefined).length;
+   return '<button class="card tgc" onclick="hap(\'tap\');tGroup('+i+')"><span><b>'+tType(g)+' · '+tWhen(g)+'</b><p>'+(g.topic?esc(g.topic):'<span class="tno">'+T("Тема не выбрана","Mavzu tanlanmagan")+'</span>')+'</p><p>'+T("учеников: ","oʻquvchilar: ")+g.list.length+' · '+(done&&done==g.list.length?T("отмечено","belgilandi"):T("отмечено "+done+" из "+g.list.length,"belgilandi "+done+" / "+g.list.length))+'</p></span></button>'}).join("")+'</div>')+
+ '<div style="height:90px"></div>'+tnav();TG.msg="";
 }
 function tGroup(i){TG.cur=i;const g=TG.groups[i];TG.m={};g.list.forEach(x=>{TG.m[x.id]=x.m===undefined?1:x.m});tgg()}
+/* 3 следующие темы после темы прошлого урока этой группы */
+function tNext(g){const p=g.prev?GRAMMAR.findIndex(x=>x[1]==g.prev):-1;return [1,2,3].map(k=>p+k).filter(k=>k<GRAMMAR.length)}
 function tgg(msg){
- const g=TG.groups[TG.cur],n=g.list.filter(x=>TG.m[x.id]).length;
+ tab="tgg";syncBack();const g=TG.groups[TG.cur],n=g.list.filter(x=>TG.m[x.id]).length,nx=tNext(g);
+ const ph=p=>p?'<a href="tel:+'+esc(p)+'">+'+esc(p)+'</a>':'',tl=u=>u?'<a href="https://t.me/'+esc(u)+'" target="_blank">@'+esc(u)+'</a>':'';
  $("app").innerHTML='<div class="top"><button class="x" onclick="tgr()" aria-label="Назад">'+I("back")+'</button></div>'+
- '<p class="ey">'+fD(TG.date)+' · '+T("группа ","guruh ")+esc(g.time)+'</p><h1>'+T("Посещаемость","Davomat")+'</h1>'+
- '<p class="lgn0" style="margin-top:10px">'+T("Нажмите на ученика, если его не было. Пришли: "+n+" из "+g.list.length,"Kelmagan oʻquvchini bosing. Keldi: "+n+" / "+g.list.length)+'</p>'+(msg||"")+
- '<div class="lgt" style="margin-top:14px">'+g.list.map(x=>'<button class="lgr att'+(TG.m[x.id]?"":" no")+'" onclick="TG.m[\''+x.id+'\']=TG.m[\''+x.id+'\']?0:1;hap(\'tap\');tgg()"><b>'+esc(x.n)+(x.to&&x.to<TG.date?' <em class="exp">'+T("оплата до ","toʻlov ")+fD(x.to)+'</em>':'')+'</b><span>'+(TG.m[x.id]?T("был","keldi"):T("не был","kelmadi"))+'</span></button>').join("")+'</div>'+
- '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="tSave(this)">'+T("Сохранить","Saqlash")+'</button></div></div>';
+ '<p class="ey">'+fD(TG.date)+' · '+tType(g)+'</p><h1>'+tWhen(g)+'</h1>'+(msg||"")+
+ (g.type=="indiv"?'<div class="chips" style="margin-top:14px">'+[1,2].map(h=>'<button class="chip '+(g.h==h?"on":"")+'" onclick="tDur('+h+')">'+T(h+(h==1?" час":" часа"),h+" soat")+'</button>').join("")+'</div>':'')+
+ '<h2>'+T("Тема урока","Dars mavzusi")+'</h2>'+
+ '<p class="ttop">'+(g.topic?esc(g.topic):'<span class="tno">'+T("Не выбрана. Нажмите на тему ниже","Tanlanmagan. Quyidagi mavzuni bosing")+'</span>')+'</p>'+
+ (g.prev?'<p class="lgn0" style="margin-top:4px">'+T("Прошлый урок: ","Oʻtgan dars: ")+esc(g.prev)+'</p>':'')+
+ '<div class="ls">'+nx.map(k=>'<button class="li'+(g.topic==GRAMMAR[k][1]?" on":"")+'" onclick="tTopic('+k+')"><span class="ic2">'+(k+1)+'</span>'+esc(GRAMMAR[k][1])+'</button>').join("")+
+ '<button class="li" onclick="tAll()">… '+T("Все темы","Barcha mavzular")+'</button></div>'+
+ '<h2>'+T("Ученики","Oʻquvchilar")+' <small class="tcnt">'+T("пришли "+n+" из "+g.list.length,"keldi "+n+" / "+g.list.length)+'</small></h2>'+
+ '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(TG.m[x.id]?"":" no")+'"><span class="nm"><b>'+esc(x.n)+(x.to&&x.to<TG.date?' <em class="exp">'+T("оплата до ","toʻlov ")+fD(x.to)+'</em>':'')+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small></span>'+
+  '<button class="mk" onclick="TG.m[\''+x.id+'\']=TG.m[\''+x.id+'\']?0:1;hap(\'tap\');tgg()">'+(TG.m[x.id]?T("был","keldi"):T("не был","kelmadi"))+'</button></div>').join("")+'</div>'+
+ '<p class="lgn0">'+T("Нажмите «был», чтобы поменять на «не был».","Oʻzgartirish uchun «keldi» ni bosing.")+'</p>'+
+ '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="tSave(this)">'+T("Сохранить посещаемость","Davomatni saqlash")+'</button></div></div>';
+}
+function tAll(){
+ tab="tall";syncBack();const g=TG.groups[TG.cur];let m=0,h="";
+ GRAMMAR.forEach((x,k)=>{if(x[0]!=m){m=x[0];h+=(k?'</div>':'')+'<h2>'+T(m+"-й месяц",m+"-oy")+'</h2><div class="ls">'}
+  h+='<button class="li'+(g.topic==x[1]?" on":"")+'" onclick="tTopic('+k+')"><span class="ic2">'+(k+1)+'</span>'+esc(x[1])+'</button>'});
+ $("app").innerHTML='<div class="top"><button class="x" onclick="tgg()" aria-label="Назад">'+I("back")+'</button></div><p class="ey">'+tType(g)+' · '+tWhen(g)+'</p><h1>Grammar Schedule</h1>'+h+'</div><div style="height:40px"></div>';
+}
+async function tTopic(k){
+ const g=TG.groups[TG.cur],old=g.topic,t=GRAMMAR[k][1];hap("tap");
+ g.topic=old==t?"":t;tgg();window.scrollTo(0,0);
+ const j=await lgApi({action:"tlesson",date:TG.date,time:g.time,topic:g.topic});
+ if(j&&j.ok){hap("ok")}else{g.topic=old;hap("err");if(tab=="tgg")tgg('<div class="msg bad">'+T("Тема не сохранилась. Проверьте интернет.","Mavzu saqlanmadi. Internetni tekshiring.")+'</div>')}
+}
+async function tDur(h){
+ const g=TG.groups[TG.cur],old=[g.h,g.range];if(g.h==h)return;hap("tap");g.h=h;tgg();
+ const j=await lgApi({action:"tlesson",date:TG.date,time:g.time,h:h});
+ if(j&&j.ok){g.range=j.range||g.range;if(tab=="tgg")tgg()}else{[g.h,g.range]=old;hap("err");if(tab=="tgg")tgg('<div class="msg bad">'+T("Не сохранилось. Проверьте интернет.","Saqlanmadi. Internetni tekshiring.")+'</div>')}
 }
 async function tSave(b){b.disabled=true;hap("tap");const g=TG.groups[TG.cur];
  const j=await lgApi({action:"tmark",date:TG.date,time:g.time,marks:TG.m});
- if(j&&j.ok){hap("ok");g.list.forEach(x=>x.m=TG.m[x.id]);TG.msg='<div class="msg ok">'+T("Сохранено: группа "+g.time,"Saqlandi: guruh "+g.time)+'</div>';tgr()}
+ if(j&&j.ok){hap("ok");g.list.forEach(x=>x.m=TG.m[x.id]);TG.msg='<div class="msg ok">'+T("Сохранено: ","Saqlandi: ")+tType(g)+' · '+tWhen(g)+'</div>';tgr();window.scrollTo(0,0)}
  else{hap("err");tgg('<div class="msg bad">'+T("Не сохранилось. Проверьте интернет и нажмите ещё раз.","Saqlanmadi. Internetni tekshirib, qayta bosing.")+'</div>')}}
+function tProfile(){
+ tab="tprof";$("ov").innerHTML="";const n=(CAB&&CAB.teacher)||((P.reg&&P.reg.name)||((U.first_name||"")+" "+(U.last_name||""))).trim();
+ $("app").innerHTML='<div class="pf"><div class="av2">'+esc((n||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n)+'</h1><p>'+T("Преподаватель","Oʻqituvchi")+(P.verified&&P.verified!="1"?' · '+esc(P.verified):'')+'</p></div>'+
+ '<h2>'+T("Настройки","Sozlamalar")+'</h2><div class="ls">'+
+ '<button class="li" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')"><span class="ic2">'+I("globe")+'</span>'+T("Язык","Til")+'<em>'+(LANG=="uz"?"Oʻzbekcha":"Русский")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
+ '<button class="li" onclick="tLogout()"><span class="ic2">'+I("door")+'</span>'+T("Выйти из кабинета","Kabinetdan chiqish")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button></div>'+
+ '<div style="height:90px"></div>'+tnav();
+}
+function tLogout(){P.verified="";P.teacher=0;P.role="";saveP();cloudSet("verified","");cloudSet("role","");TG={date:"",groups:null,cur:-1,m:{},msg:"",err:0};welcome()}
 /* Практика: все упражнения в одном месте */
 function practice(){
  tab="practice";$("ov").innerHTML="";
@@ -781,7 +853,7 @@ function verifyPhone(){
   if(!ok||!res||!res.response){studentLogin("deny");return}
   const c=res.responseUnsafe&&res.responseUnsafe.contact,ph=c&&c.phone_number?((String(c.phone_number).startsWith("+")?"":"+")+c.phone_number):"";
   studentLogin("wait");checkStudent({action:"verify",init:tg.initData||"",contact:res.response}).then(j=>{
-   if(j&&j.ok){P.verified=j.phone||ph||"1";P.teacher=j.role=="teacher"?1:0;if(j.name&&!(P.reg&&P.reg.name)){P.reg=Object.assign({lvl:"",goal:""},P.reg||{},{name:j.name})}saveP();cloudSet("verified",P.verified);pullCab();try{tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}enterStudent(1)}
+   if(j&&j.ok){P.verified=j.phone||ph||"1";P.teacher=j.role=="teacher"?1:0;if(j.name&&!(P.reg&&P.reg.name)){P.reg=Object.assign({lvl:"",goal:""},P.reg||{},{name:j.name})}saveP();cloudSet("verified",P.verified);pullCab();try{tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}P.teacher?enterTeacher():enterStudent(1)}
    else if(j&&j.ok===false)studentLogin("no",j.phone||ph);
    else studentLogin("err",j?(j.reason||"null"):"net");
   })})}catch(e){studentLogin("err","js")}
@@ -794,8 +866,9 @@ async function checkStudent(body){
 async function recheckStudent(){
  if(!tg||!tg.initData)return;
  const j=await checkStudent({action:"verify",init:tg.initData});
- if(j&&j.ok&&j.role){P.teacher=j.role=="teacher"?1:0;saveP()}
- if(j&&j.ok===false&&j.reason=="not_found"){P.verified="";saveP();cloudSet("verified","");studentLogin("revoked")}
+ const wasT=isTeacher();
+ if(j&&j.ok&&j.role){P.teacher=j.role=="teacher"?1:0;saveP();if(wasT&&!P.teacher)enterStudent(1)}
+ if(j&&j.ok===false&&j.reason=="not_found"){P.verified="";P.teacher=0;saveP();cloudSet("verified","");wasT&&!STUDENT_LOGIN?welcome():studentLogin("revoked")}
 }
 /* ===== Экран выбора при входе ===== */
 function welcome(){
@@ -804,6 +877,7 @@ function welcome(){
  '<div class="gt"><span class="sh">'+I("shield")+'</span><span><small>'+T("Официальная гарантия по договору","Shartnoma boʻyicha rasmiy kafolat")+'</small><b>'+T("С вас — только посещение занятий. С нас — результат. <em>Или вернём 100% оплаты.</em>","Sizdan — faqat darslarga qatnashish. Bizdan — natija. <em>Aks holda toʻlovning 100% qaytariladi.</em>")+'</b></span></div>'+
  '<button class="btn" onclick="lead(\'quick\')">'+T("Записаться на бесплатную диагностику","Bepul diagnostikaga yozilish")+' '+I("up")+'</button>'+
  '<button class="btn sec" onclick="'+(STUDENT_LOGIN?'studentLogin()':'enterStudent(1)')+'">'+I("cap")+' '+T("Я студент — войти","Men oʻquvchiman — kirish")+'</button>'+
+ '<button class="tlk" onclick="studentLogin()">'+T("Я преподаватель — вход по номеру","Men oʻqituvchiman — raqam orqali kirish")+'</button>'+
  '<div class="stats"><div><b>8 000+</b><span>'+T("выпускников","bitiruvchi")+'</span></div><div><b>24/6</b><span>'+T("занятия в удобное время","qulay vaqtda darslar")+'</span></div></div></div>';
 }
 function enterStudent(first){document.documentElement.classList.remove("hb");applyTheme();if(first&&P.role!="student"){P.role="student";saveP();cloudSet("role","student")}else if(first)cloudSet("role","student");tab="home";P.reg?view():reg()}
