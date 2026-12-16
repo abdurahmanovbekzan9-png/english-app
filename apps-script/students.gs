@@ -11,6 +11,7 @@
  * 3. В doPost(e), рядом со строкой для заявок, добавьте:
  *      if (body.action == "verify") return handleVerify(body);
  * 4. Нужен BOT_TOKEN в «Свойствах скрипта» (тот же, что для заявок и бота).
+ *    Если Mini App открывается из другого бота (@orientenglish_bot) — его токен в APP_BOT_TOKEN.
  * 5. Новое развёртывание.
  *
  * Чтобы закрыть доступ, просто удалите строку студента из листа.
@@ -84,14 +85,21 @@ function checkTelegramSignature_(raw, token) {
   if (!hash) return null;
   // Telegram считает hash по всем полям, кроме hash (поле signature тоже входит).
   // На всякий случай проверяем оба варианта: с signature и без него.
-  var secret = Utilities.computeHmacSha256Signature(Utilities.newBlob(token).getBytes(), Utilities.newBlob("WebAppData").getBytes());
-  function hexOf(keys) {
+  // Приложение может открываться из разных ботов: BOT_TOKEN (бот-тренажёр) и APP_BOT_TOKEN (@orientenglish_bot).
+  // Подпись верна, если совпала с любым из этих токенов.
+  var tokens = [token, PropertiesService.getScriptProperties().getProperty("APP_BOT_TOKEN")].filter(function (t) { return t; });
+  function hexOf(keys, secret) {
     var dcs = keys.sort().map(function (k) { return k + "=" + fields[k]; }).join("\n");
     return Utilities.computeHmacSha256Signature(Utilities.newBlob(dcs).getBytes(), secret)
       .map(function (b) { return ("0" + (b & 0xff).toString(16)).slice(-2); }).join("");
   }
-  var all = Object.keys(fields);
-  if (hexOf(all.slice()) != hash && hexOf(all.filter(function (k) { return k != "signature"; })) != hash) return null;
+  var all = Object.keys(fields), ok = false;
+  tokens.forEach(function (t) {
+    if (ok) return;
+    var secret = Utilities.computeHmacSha256Signature(Utilities.newBlob(t).getBytes(), Utilities.newBlob("WebAppData").getBytes());
+    ok = hexOf(all.slice(), secret) == hash || hexOf(all.filter(function (k) { return k != "signature"; }), secret) == hash;
+  });
+  if (!ok) return null;
   if (fields.auth_date && Date.now() / 1000 - Number(fields.auth_date) > 86400 * 30) return null;
   return fields;
 }

@@ -113,7 +113,7 @@ function verify(init) {
   const str = pairs.filter(p => p[0] !== "hash").sort((a, b) => a[0] < b[0] ? -1 : 1).map(p => p[0] + "=" + p[1]).join("\n");
   const secret = Utilities.computeHmacSha256Signature(t, "WebAppData");
   const sig = Utilities.computeHmacSha256Signature(str, secret).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
-  if (sig !== hash) return null;
+  if (sig !== hash && !(typeof checkTelegramSignature_ == "function" && checkTelegramSignature_(init, t))) return null;  // второй бот: APP_BOT_TOKEN
   const m = {}; pairs.forEach(p => m[p[0]] = p[1]);
   if (Date.now() / 1000 - Number(m.auth_date || 0) > 86400) return null;
   try { return JSON.parse(m.user); } catch (e) { return null; }
