@@ -79,12 +79,16 @@ function checkTelegramSignature_(raw, token) {
     if (k == "hash") hash = v; else fields[k] = v;
   });
   if (!hash) return null;
-  var dcs = Object.keys(fields).filter(function (k) { return k != "signature"; }).sort()
-    .map(function (k) { return k + "=" + fields[k]; }).join("\n");
+  // Telegram считает hash по всем полям, кроме hash (поле signature тоже входит).
+  // На всякий случай проверяем оба варианта: с signature и без него.
   var secret = Utilities.computeHmacSha256Signature(Utilities.newBlob(token).getBytes(), Utilities.newBlob("WebAppData").getBytes());
-  var sig = Utilities.computeHmacSha256Signature(Utilities.newBlob(dcs).getBytes(), secret);
-  var hex = sig.map(function (b) { return ("0" + (b & 0xff).toString(16)).slice(-2); }).join("");
-  if (hex != hash) return null;
+  function hexOf(keys) {
+    var dcs = keys.sort().map(function (k) { return k + "=" + fields[k]; }).join("\n");
+    return Utilities.computeHmacSha256Signature(Utilities.newBlob(dcs).getBytes(), secret)
+      .map(function (b) { return ("0" + (b & 0xff).toString(16)).slice(-2); }).join("");
+  }
+  var all = Object.keys(fields);
+  if (hexOf(all.slice()) != hash && hexOf(all.filter(function (k) { return k != "signature"; })) != hash) return null;
   if (fields.auth_date && Date.now() / 1000 - Number(fields.auth_date) > 86400 * 30) return null;
   return fields;
 }
