@@ -301,6 +301,13 @@ function setLang(l){LANG=l=="uz"?"uz":"ru";try{localStorage.setItem("lang",LANG)
 const WDS={ru:["вс","пн","вт","ср","чт","пт","сб"],uz:["ya","du","se","ch","pa","ju","sh"]};
 function dayL(x){const p=String(x.date).split("-");if(p.length<3)return x.label;const d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));return WDS[LANG][d.getUTCDay()]+", "+(+p[2])+"."+p[1]}
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Подписи частей предложения в Word Order: русский / узбекский (в таблице они по-английски) */
+const ROLES={"subject":["Подлежащее","Ega"],"verb":["Глагол","Feʼl"],"base verb":["Глагол (1-я форма)","Feʼl (1-shakl)"],"past verb":["Глагол в прошедшем","Oʻtgan zamon feʼli"],
+"past participle":["Глагол (3-я форма)","Feʼl (3-shakl)"],"object":["Дополнение","Toʻldiruvchi"],"place":["Место","Joy"],"time":["Время","Vaqt"],
+"auxiliary":["Вспомогательный глагол","Yordamchi feʼl"],"modal":["Модальный глагол","Modal feʼl"],"modal not":["Модальный глагол + not","Modal feʼl + not"],
+"be":["Глагол to be","to be feʼli"],"be not":["to be + not","to be + not"],"have not":["have + not","have + not"],"question word":["Вопросительное слово","Soʻroq soʻz"],
+"adjective":["Прилагательное","Sifat"],"adverb":["Наречие","Ravish"],"complement":["Именная часть","Kesimning ot qismi"],"to whom":["Кому","Kimga"],"extra":["Дополнительное слово","Qoʻshimcha soʻz"]};
+const roleL=x=>{const r=ROLES[String(x||"").trim().toLowerCase()];return r?T(r[0],r[1]):x};
 const TYPES={affirmative:"Утверждение",negative:"Отрицание",question:"Вопрос"}, typL=x=>T(x,{"Утверждение":"Darak gap","Отрицание":"Inkor gap","Вопрос":"Soʻroq gap"}[x]), LV={1:"Лёгкий",2:"Средний",3:"Сложный"};
 let P={xp:0,solved:0,correct:0,streak:0,last:""};
 try{P=Object.assign(P,JSON.parse(localStorage.getItem("p_"+U.id)||"{}"))}catch(e){}
@@ -617,7 +624,7 @@ function game(){
  const it=G.list[G.i],full=!G.placed.includes(null);
  const sl=it.s.map((x,k)=>{const c=G.placed[k],w=c!==null?G.cards.find(z=>z.id==c).w:null;
   const st=G.chk?(w==x[1]?" ok":" bad"):"";
-  return '<div class="slot'+(w?" full":"")+st+'" onclick="rm('+k+')">'+(w?esc(w):'<small>'+esc(x[0])+'</small>')+'</div>'}).join("");
+  return '<div class="slot'+(w?" full":"")+st+'" onclick="rm('+k+')">'+(w?esc(w):'<small>'+esc(roleL(x[0]))+'</small>')+'</div>'}).join("");
  const pool=G.cards.filter(c=>!G.placed.includes(c.id)).map(c=>'<button class="chip" onclick="put('+c.id+')">'+esc(c.w)+'</button>').join("");
  $("app").innerHTML='<div class="top"><button class="x" onclick="if(confirm(T(\'Выйти? Прогресс этой сессии не сохранится.\',\'Chiqasizmi? Bu mashgʻulot natijasi saqlanmaydi.\')))view()" aria-label="Закрыть">'+I("x")+'</button><div class="bar"><i style="width:'+(G.i/G.list.length*100)+'%"></i></div></div>'+
  '<p>'+(TN[it.tense]?TN[it.tense].n:it.tense)+' · '+(TYPES[it.type]?typL(TYPES[it.type]):it.type)+'</p><div class="ru">'+esc(it.ru)+'</div><p>'+T("Собери предложение по-английски","Gapni inglizcha tuzing")+'</p><div class="slots">'+sl+'</div><div class="pool">'+pool+'</div>'+
