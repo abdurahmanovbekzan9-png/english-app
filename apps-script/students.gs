@@ -21,6 +21,9 @@ var STUDENTS_SHEET = "Студенты";
 function handleVerify(body) {
   var out;
   try { out = verifyStudent_(body); } catch (err) { console.error("verify: " + err); out = { ok: null, reason: "error" }; }
+  // Журнал для разбора проблем: только результат и названия полей, без номеров и имён
+  if (out.ok !== true) console.log("verify: " + (out.reason || out.ok) + " · поля contact: " + String(body.contact || "").split("&").map(function (x) { return x.split("=")[0]; }).join(",") +
+    " · поля init: " + String(body.init || "").split("&").map(function (x) { return x.split("=")[0]; }).join(","));
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 

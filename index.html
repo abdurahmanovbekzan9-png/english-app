@@ -766,7 +766,7 @@ function studentLogin(st,info){
  let msg="";
  if(st=="wait")msg='<div class="msg inf">'+T("Проверяю номер…","Raqam tekshirilmoqda…")+'</div>';
  else if(st=="no")msg='<div class="msg bad">'+T('Номер <b>'+esc(info||"")+'</b> не найден в списке студентов Orient English Express.<br>Если вы учитесь у нас, позвоните: <b>','<b>'+esc(info||"")+'</b> raqami Orient English Express oʻquvchilari roʻyxatida topilmadi.<br>Agar bizda oʻqisangiz, qoʻngʻiroq qiling: <b>')+PHONE_OFFICE+'</b>.</div>';
- else if(st=="err")msg='<div class="msg bad">'+T("Не получилось проверить номер. Проверьте интернет и попробуйте ещё раз.","Raqamni tekshirib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.")+'</div>';
+ else if(st=="err")msg='<div class="msg bad">'+T("Не получилось проверить номер. Проверьте интернет и попробуйте ещё раз.","Raqamni tekshirib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.")+(info?'<br><small style="opacity:.6">'+esc(info)+'</small>':'')+'</div>';
  else if(st=="deny")msg='<div class="msg inf">'+T("Чтобы войти, нужно поделиться номером. Мы используем его только для проверки.","Kirish uchun raqamingizni yuboring. Undan faqat tekshirish uchun foydalanamiz.")+'</div>';
  else if(st=="revoked")msg='<div class="msg inf">'+T("Доступ к приложению закрыт: вашего номера больше нет в списке студентов. Если это ошибка, позвоните: ","Ilovaga kirish yopildi: raqamingiz oʻquvchilar roʻyxatida yoʻq. Agar bu xato boʻlsa, qoʻngʻiroq qiling: ")+'<b>'+PHONE_OFFICE+'</b>.</div>';
  if(!can&&!st)msg='<div class="msg bad">'+T("Обновите Telegram до последней версии, чтобы войти по номеру.","Raqam orqali kirish uchun Telegramni yangilang.")+'</div>';
@@ -783,8 +783,8 @@ function verifyPhone(){
   studentLogin("wait");checkStudent({action:"verify",init:tg.initData||"",contact:res.response}).then(j=>{
    if(j&&j.ok){P.verified=j.phone||ph||"1";P.teacher=j.role=="teacher"?1:0;if(j.name&&!(P.reg&&P.reg.name)){P.reg=Object.assign({lvl:"",goal:""},P.reg||{},{name:j.name})}saveP();cloudSet("verified",P.verified);pullCab();try{tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}enterStudent(1)}
    else if(j&&j.ok===false)studentLogin("no",j.phone||ph);
-   else studentLogin("err");
-  })})}catch(e){studentLogin("err")}
+   else studentLogin("err",j?(j.reason||"null"):"net");
+  })})}catch(e){studentLogin("err","js")}
 }
 async function checkStudent(body){
  if(!API_URL)return null;
