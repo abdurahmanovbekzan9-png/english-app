@@ -191,10 +191,10 @@ function saveSub_(from, lang, source) {
     var name = ((from.first_name || "") + " " + (from.last_name || "")).trim().slice(0, 100);
     var un = from.username ? "@" + from.username : "";
     if (r < 0) {
-      sh.appendRow([uid, name, un, lang || "", source || "", now, now]);
+      sh.appendRow([uid, cell_(name), cell_(un), lang || "", source || "", now, now]);
     } else {
       var cur = sh.getRange(r, 1, 1, 7).getValues()[0];
-      sh.getRange(r, 2, 1, 6).setValues([[name || cur[1], un || cur[2], lang || cur[3], cur[4] || source || "", cur[5] || now, now]]);
+      sh.getRange(r, 2, 1, 6).setValues([[name ? cell_(name) : cur[1], un ? cell_(un) : cur[2], lang || cur[3], cur[4] || source || "", cur[5] || now, now]]);
     }
   } finally {
     lock.releaseLock();
@@ -295,7 +295,10 @@ function handleTelegramUpdate(update) {
 
 /** Запустите вручную после каждого обновления этого файла. */
 function setupBotLang() {
-  var hook = ScriptApp.getService().getUrl();
+  // Секретное слово для адреса бота: без него сообщения считаются подделкой (проверка — webhookOk_ в «Код»)
+  var props = PropertiesService.getScriptProperties(), secret = props.getProperty("WEBHOOK_SECRET");
+  if (!secret) { secret = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""); props.setProperty("WEBHOOK_SECRET", secret); }
+  var hook = ScriptApp.getService().getUrl() + "?s=" + secret;
   var log = [];
   log.push(["setWebhook", tg_("setWebhook", { url: hook, allowed_updates: ["message", "callback_query"], drop_pending_updates: true })]);
   log.push(["setMyCommands ru", tg_("setMyCommands", { commands: [

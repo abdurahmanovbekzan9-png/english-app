@@ -94,10 +94,10 @@ function leagueRow_(sh, u) {
   for (var i = 0; i < data.length; i++) if (String(data[i][0]) == u.id) {
     var v = data[i];
     if (sheetDate_(v[3]) != wk) { v[3] = wk; v[4] = Number(v[2]) || 0; }
-    v[1] = u.short;
+    v[1] = cell_(u.short);
     return { row: i + 2, v: v, isNew: false };
   }
-  return { row: sh.getLastRow() + 1, v: [u.id, u.short, 0, wk, 0, 0, new Date()], isNew: true };
+  return { row: sh.getLastRow() + 1, v: [u.id, cell_(u.short), 0, wk, 0, 0, new Date()], isNew: true };
 }
 
 /* ---------- XP ---------- */
@@ -153,8 +153,8 @@ function leagueRedeem_(u, d) {
     if (s && s.mine) return { ok: false, reason: "already" };
     r.v[5] = (Number(r.v[5]) || 0) + REWARD_XP; r.v[6] = new Date();
     sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
-    if (s) { slotTxt = s.date + " " + s.time + " · " + s.topic; scBookSheet_().appendRow([new Date(), s.date + " " + s.time, s.topic, u.id, u.full, u.username ? "@" + u.username : "", "500 XP"]); }
-    rewardsSheet_().appendRow([new Date(), u.id, u.full, u.username ? "@" + u.username : "", "Бесплатный Speaking club", REWARD_XP, slotTxt || "выберет с менеджером", "Новая"]);
+    if (s) { slotTxt = s.date + " " + s.time + " · " + s.topic; scBookSheet_().appendRow([new Date(), s.date + " " + s.time, s.topic, u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "500 XP"]); }
+    rewardsSheet_().appendRow([new Date(), u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "Бесплатный Speaking club", REWARD_XP, slotTxt || "выберет с менеджером", "Новая"]);
   } finally { lock.releaseLock(); }
   leagueNotify_("🎁 Награда за XP: бесплатный Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🆔 " + u.id +
     "\n🗓 " + (slotTxt || "занятие не выбрано — свяжитесь с учеником") + "\n💎 Списано " + REWARD_XP + " XP");
@@ -185,7 +185,7 @@ function scBook_(u, d) {
     if (!s) return { ok: false, reason: "slot" };
     if (s.mine) return { ok: false, reason: "already" };
     if (s.left <= 0) return { ok: false, reason: "full" };
-    scBookSheet_().appendRow([new Date(), s.key, s.topic, u.id, u.full, u.username ? "@" + u.username : "", "обычная запись"]);
+    scBookSheet_().appendRow([new Date(), s.key, s.topic, u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "обычная запись"]);
   } finally { lock.releaseLock(); }
   leagueNotify_("🗣 Запись на Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🗓 " + s.key + " · " + s.topic);
   return { ok: true };
@@ -199,7 +199,7 @@ function leagueNps_(u, d) {
   if (c.get("nps_" + u.id)) return { ok: true };    // не чаще раза в сутки
   c.put("nps_" + u.id, "1", 86400);
   var note = String(d.comment || "").slice(0, 500);
-  npsSheet_().appendRow([new Date(), u.id, u.full, u.username ? "@" + u.username : "", score, note]);
+  npsSheet_().appendRow([new Date(), u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", score, cell_(note, 500)]);
   if (score <= 6) leagueNotify_("⚠️ Низкая оценка в опросе: " + score + "/10\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + (note ? "\n💬 " + note : "") + "\nСвяжитесь с учеником.");
   return { ok: true };
 }

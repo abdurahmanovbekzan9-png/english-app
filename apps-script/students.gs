@@ -100,7 +100,8 @@ function checkTelegramSignature_(raw, token) {
     ok = hexOf(all.slice(), secret) == hash || hexOf(all.filter(function (k) { return k != "signature"; }), secret) == hash;
   });
   if (!ok) return null;
-  if (fields.auth_date && Date.now() / 1000 - Number(fields.auth_date) > 86400 * 30) return null;
+  // Подпись действует сутки (раньше 30 дней): украденные данные входа быстро становятся бесполезны
+  if (fields.auth_date && Date.now() / 1000 - Number(fields.auth_date) > 86400) return null;
   return fields;
 }
 

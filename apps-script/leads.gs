@@ -110,10 +110,12 @@ function saveLead_(body) {
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
+      // Не больше одной будущей записи на один аккаунт Telegram (чтобы никто не занял всё время)
+      if (hasActiveBooking_(uid)) return { ok: false, reason: "already" };
       var free = freeSlots_().some(function (d) { return d.date == slot.slice(0, 10) && d.slots.indexOf(slot.slice(11)) >= 0; });
       if (!free) return { ok: false, reason: "taken" };
       var dsh = diagSheet_(ss);
-      dsh.appendRow([slotDate, name, phone, fmt, age, city, msg, user ? "@" + user : "", uid, "Новая", new Date(), lang,
+      dsh.appendRow([slotDate, cell_(name), cell_(phone), cell_(fmt), cell_(age), cell_(city), cell_(msg, 500), user ? cell_("@" + user) : "", uid, "Новая", new Date(), cell_(lang),
                      code, "", "", "", ui]);
       SpreadsheetApp.flush();
     } finally {
@@ -128,8 +130,8 @@ function saveLead_(body) {
   if (sh.getLastRow() == 0) sh.appendRow(["Дата", "Имя", "Телефон", "Формат", "Когда удобно", "Возраст", "Город", "Комментарий", "Уровень в приложении", "Telegram", "ID", "Тип"]);
   if (!sh.getRange(1, 12).getValue()) sh.getRange(1, 12).setValue("Тип");
   if (!sh.getRange(1, 13).getValue()) sh.getRange(1, 13).setValue("Язык");
-  sh.appendRow([new Date(), name, phone, fmt, kind == "book" ? slotText : time, age, city, msg, lvl, user ? "@" + user : "", uid,
-                kind == "book" ? "Запись на диагностику" : "Быстрая заявка", lang]);
+  sh.appendRow([new Date(), cell_(name), cell_(phone), cell_(fmt), kind == "book" ? slotText : cell_(time), cell_(age), cell_(city), cell_(msg, 500), cell_(lvl), user ? cell_("@" + user) : "", uid,
+                kind == "book" ? "Запись на диагностику" : "Быстрая заявка", cell_(lang)]);
 
   // 2) Присылаем менеджеру в Telegram
   var chat = props.getProperty("LEADS_CHAT_ID");
@@ -321,10 +323,28 @@ function taskDeadline_(kind, slot, now) {
   return deadline < min ? min : deadline;
 }
 
+/** Текст для ячейки таблицы: обрезает длину и не даёт тексту стать формулой.
+ *  Имя вроде «=HYPERLINK(...)» таблица посчитала бы формулой — апостроф впереди делает его обычным текстом
+ *  (сам апостроф в ячейке не виден). */
+function cell_(v, n) {
+  var s = String(v == null ? "" : v).slice(0, n || 200);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
 function book_() {
   return SpreadsheetApp.getActiveSpreadsheet() ||
          SpreadsheetApp.openById("1o_NBtHhbU1r1NmKpcDRkcYRNEfMRQmQyqHGPIWt-GSU");
 }
+/** Есть ли у этого Telegram ID запись на будущее время, которая не отменена. */
+function hasActiveBooking_(uid) {
+  var sh = book_().getSheetByName(DIAG_SHEET);
+  if (!sh || sh.getLastRow() < 2) return false;
+  var now = Date.now();
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues().some(function (r) {
+    return String(r[8]) == String(uid) && r[0] instanceof Date && r[0].getTime() > now && !/отмен|cancel/i.test(String(r[9]));
+  });
+}
+
 function diagSheet_(ss) {
   var sh = ss.getSheetByName(DIAG_SHEET) || ss.insertSheet(DIAG_SHEET);
   if (sh.getLastRow() == 0) {

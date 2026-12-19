@@ -34,6 +34,7 @@ function setup() {
 
 /* ---------- Подключение бота (запустить 1 раз после setup) ---------- */
 function setupBot() {
+  return setupBotLang();   // старая настройка отключена: она ставила webhook без секретного слова. Всё делает setupBotLang (bot.gs)
   const url = ScriptApp.getService().getUrl();
   const app = PROP.getProperty("APP_URL");
   api("setWebhook", { url: url, allowed_updates: ["message", "callback_query"] });
@@ -126,36 +127,69 @@ function doPost(e) {
   if (d.action == "verify") return handleVerify(d);  // вход студентов по номеру (файл students)
   if (typeof CABINET_ACTIONS != "undefined" && CABINET_ACTIONS.indexOf(d.action) >= 0) return handleCabinet(d);  // кабинет студента и учителя (файл cabinet)
   if (typeof LEAGUE_ACTIONS != "undefined" && LEAGUE_ACTIONS.indexOf(d.action) >= 0) return handleLeague(d);  // лига, награды, speaking club, опрос (файл league)
-  if (d.update_id !== undefined) return handleTelegramUpdate(d);   // бот: язык RU/UZ, кнопки записи (файл bot)
+  if (d.update_id !== undefined) {   // бот: язык RU/UZ, кнопки записи (файл bot)
+    if (!webhookOk_(e)) return ContentService.createTextOutput("ok");   // подделка: пришло не от Telegram (нет секретного слова)
+    return handleTelegramUpdate(d);
+  }
   if (tok()) { const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth"); d.uid = String(u.id); }
+  // Лимит: не больше 300 сохранений в час с одного аккаунта (защита от засорения таблицы)
+  const rc = CacheService.getScriptCache(), rk = "rl_" + d.uid, rn = Number(rc.get(rk) || 0);
+  if (rn >= 300) return ContentService.createTextOutput("limit");
+  rc.put(rk, String(rn + 1), 3600);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (d.action === "words") saveWords(d);
     else if (d.action === "profile") saveProfile(d);
-    else SS.getSheetByName("Results").appendRow([new Date(), d.uid, d.name, d.username, d.sid, d.tense, d.type, d.lvl, d.ok, d.answer]);
+    else SS.getSheetByName("Results").appendRow([new Date(), d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.sid, 20), cell_(d.tense, 30), cell_(d.type, 30), cell_(d.lvl, 10), Number(d.ok) ? 1 : 0, cell_(d.answer, 300)]);
   } finally { lock.releaseLock(); }
   return ContentService.createTextOutput("ok");
 }
 function saveProfile(d) {
   const sh = SS.getSheetByName("Profiles"), rows = sh.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, d.name, d.username, d.lvl, d.goal, rows[i][5]]]); return; }
-  sh.appendRow([d.uid, d.name, d.username, d.lvl, d.goal, new Date()]);
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), rows[i][5]]]); return; }
+  sh.appendRow([d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), new Date()]);
   const tid = PROP.getProperty("TEACHER_ID");
-  if (tid) send(tid, "🆕 Новый ученик: " + d.name + " (" + d.lvl + (d.goal ? ", " + d.goal : "") + ")");
+  if (tid) send(tid, "🆕 Новый ученик: " + String(d.name || "").slice(0, 80) + " (" + String(d.lvl || "").slice(0, 20) + (d.goal ? ", " + String(d.goal).slice(0, 100) : "") + ")");
 }
 function saveWords(d) {
   const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues();
   const rest = all.slice(1).filter(r => String(r[0]) !== String(d.uid));
-  const mine = (d.words || []).map(x => [d.uid, x.w, x.t, x.box || 0, x.c || 0, x.x || 0, x.added || ""]);
+  const list = Array.isArray(d.words) ? d.words.slice(0, WORDS_MAX) : [];   // не больше WORDS_MAX слов у одного ученика
+  const mine = list.filter(x => x && x.w).map(x => [d.uid, cell_(x.w, 60), cell_(x.t, 120), Number(x.box) || 0, Number(x.c) || 0, Number(x.x) || 0, cell_(x.added, 40)]);
   const out = [all[0]].concat(rest, mine);
   sh.clearContents(); sh.getRange(1, 1, out.length, 7).setValues(out);
 }
 function doGet(e) {
   const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
   if (p.action === "news") return newsResponse(); // новости из Telegram-канала (файл news.gs), без входа
+  if (p.action === "content") return contentResponse_(); // упражнения Word Order (листы Tenses и Sentences), без входа
   if (tok()) { const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON); uid = String(u.id); }
   if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
   if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
   if (p.action === "attendance" && uid) { const a = attendance(uid); if (a) out.att = a; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- Упражнения Word Order для приложения ----------
+ * Раньше приложение читало листы Tenses и Sentences прямо из таблицы, и поэтому таблицу
+ * приходилось открывать «всем, у кого есть ссылка» (а в ней телефоны). Теперь листы отдаёт скрипт,
+ * а таблицу можно закрыть. Отдаются ТОЛЬКО эти два листа. Обновление — в течение 10 минут. */
+const WORDS_MAX = 3000;   // максимум слов в словаре одного ученика
+function contentResponse_() {
+  const c = CacheService.getScriptCache(), hit = c.get("content");
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  const rows = n => { const sh = SS.getSheetByName(n); return sh && sh.getLastRow() > 0 ? sh.getDataRange().getDisplayValues() : []; };
+  const txt = JSON.stringify({ tenses: rows("Tenses"), sentences: rows("Sentences") });
+  try { if (txt.length < 95000) c.put("content", txt, 600); } catch (err) {}
+  return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- Сообщения боту: проверка, что их прислал Telegram ----------
+ * setupBotLang (bot.gs) придумывает секретное слово WEBHOOK_SECRET и регистрирует у Telegram адрес
+ * вида …/exec?s=СЕКРЕТ. Сообщение без правильного слова — подделка, его игнорируем.
+ * Пока setupBotLang не запущен (свойства WEBHOOK_SECRET нет), бот работает как раньше. */
+function webhookOk_(e) {
+  const secret = PROP.getProperty("WEBHOOK_SECRET");
+  if (!secret) return true;
+  return String((e && e.parameter && e.parameter.s) || "") === secret;
 }

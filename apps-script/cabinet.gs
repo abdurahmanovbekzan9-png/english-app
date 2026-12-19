@@ -113,7 +113,7 @@ function syncStudents() {
     var c = cont[id] || { name: "", phone: "", tg: "" }, cu = cust[id], to = cu ? d_(cu.next_date) : "", from = "";
     if (to) { var x = new Date(to + "T00:00:00Z"); x.setUTCMonth(x.getUTCMonth() - 1); from = Utilities.formatDate(x, "UTC", "yyyy-MM-dd"); }
     var keep = c.phone.split(/,\s*/).map(function (p) { return old[p]; }).filter(Boolean)[0] || ["", ""];
-    return [c.name, c.phone, stu[id], cu ? fv_(cu, CF.teacher) : "", cu ? fv_(cu, CF.time) : "", cu ? fv_(cu, CF.course) : "", cu ? fv_(cu, CF.lang) : "",
+    return [cell_(c.name), c.phone, stu[id], cu ? fv_(cu, CF.teacher) : "", cu ? fv_(cu, CF.time) : "", cu ? fv_(cu, CF.course) : "", cu ? fv_(cu, CF.lang) : "",
             from, to, id, keep[0], keep[1], c.tg];
   }).filter(function (r) { return r[1]; });
   rows.sort(function (a, b) { return String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
@@ -298,7 +298,7 @@ function cabLesson_(u, d) {
     var sh = lessonsSheet_(), all = sh.getDataRange().getValues(), row = -1, old = null;
     for (var r = 1; r < all.length; r++) if (sdate_(all[r][0]) == date && String(all[r][2]) == time && String(all[r][1]).trim().toLowerCase() == t.name.toLowerCase()) { row = r + 1; old = all[r]; break; }
     if (d.topic == null && old) topic = String(old[5] || "");   // меняли только длительность
-    var vals = [[date, t.name, time, type, h, topic, u.id, new Date()]];
+    var vals = [[date, t.name, time, type, h, cell_(topic, 150), u.id, new Date()]];
     if (row > 0) sh.getRange(row, 1, 1, 8).setValues(vals);
     else { sh.getRange(sh.getLastRow() + 1, 1, 1, 8).setValues(vals); sh.getRange(sh.getLastRow(), 1).setNumberFormat("@").setValue(date); }
   } finally { lock.releaseLock(); }
