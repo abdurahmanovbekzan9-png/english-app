@@ -21,6 +21,10 @@
  */
 
 var DEFAULT_APP_URL = "https://abdurahmanovbekzan9-png.github.io/english-app/";
+// Рабочий адрес скрипта (тот же, что API_URL в index.html). Его получает Telegram.
+// Нельзя брать ScriptApp.getService().getUrl(): из редактора он отдаёт тестовый адрес /dev, и Telegram получает отказ 401.
+// Если адрес развертывания когда-нибудь изменится — впишите новый в «Свойства скрипта» → EXEC_URL.
+var DEFAULT_EXEC_URL = "https://script.google.com/macros/s/AKfycbyzSfQkHh78EeNQYFWISRYqnAVc3moQL1ZwyQQPWGIuBoOI8rDGPsTRwjGynekOxTFO/exec";
 var WELCOME_IMG = "https://raw.githubusercontent.com/abdurahmanovbekzan9-png/english-app/main/bot/welcome.png";
 var SITE_URL = "https://orientenglish.com/";
 var PHONE = "+998 78 555 08 07";
@@ -298,7 +302,7 @@ function setupBotLang() {
   // Секретное слово для адреса бота: без него сообщения считаются подделкой (проверка — webhookOk_ в «Код»)
   var props = PropertiesService.getScriptProperties(), secret = props.getProperty("WEBHOOK_SECRET");
   if (!secret) { secret = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""); props.setProperty("WEBHOOK_SECRET", secret); }
-  var hook = ScriptApp.getService().getUrl() + "?s=" + secret;
+  var hook = (props.getProperty("EXEC_URL") || DEFAULT_EXEC_URL) + "?s=" + secret;
   var log = [];
   log.push(["setWebhook", tg_("setWebhook", { url: hook, allowed_updates: ["message", "callback_query"], drop_pending_updates: true })]);
   log.push(["setMyCommands ru", tg_("setMyCommands", { commands: [

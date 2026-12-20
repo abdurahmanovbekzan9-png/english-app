@@ -445,7 +445,7 @@ async function scGo(key){
  const j=await lgApi(SCX?{action:"redeem",item:"speaking",slot:key}:{action:"scbook",slot:key});
  if(j&&j.ok){hap("ok");if(SCX){P.redeemed=(P.redeemed||0)+1;saveP()}pullLeagueOnce();const r=await lgApi({action:"sc"});SC=r&&r.ok?r.list:SC;
   scr('<div class="msg ok">'+(SCX?T("Готово! "+((LG&&LG.price)||500)+" XP списаны. Менеджер напишет вам в Telegram.","Tayyor! "+((LG&&LG.price)||500)+" XP yechildi. Menejer Telegram’da yozadi."):T("Вы записаны. Ждём вас на занятии.","Siz yozildingiz. Mashgʻulotda kutamiz."))+'</div>')}
- else{hap("err");const R={balance:T("Недостаточно XP.","XP yetarli emas."),full:T("Мест уже нет.","Joy qolmadi."),already:T("Вы уже записаны.","Siz allaqachon yozilgansiz.")};
+ else{hap("err");const R={balance:T("Недостаточно XP.","XP yetarli emas."),full:T("Мест уже нет.","Joy qolmadi."),already:T("Вы уже записаны.","Siz allaqachon yozilgansiz."),not_student:T("Награды за XP только для студентов Orient English Express. Войдите по номеру телефона, и награда станет доступна.","XP uchun mukofotlar faqat Orient English Express oʻquvchilari uchun. Telefon raqamingiz orqali kiring, shunda mukofot ochiladi.")+'<button class="btn" style="margin-top:12px" onclick="studentLogin()">'+T("Войти по номеру","Raqam orqali kirish")+'</button>'};
   scr('<div class="msg bad">'+((j&&R[j.reason])||T("Не получилось отправить. Проверьте интернет и попробуйте ещё раз.","Yuborib boʻlmadi. Internetni tekshirib, qayta urinib koʻring."))+'</div>')}
 }
 /* Приведи друга */
