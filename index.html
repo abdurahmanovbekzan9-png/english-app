@@ -901,7 +901,7 @@ function qend(){
 const STUDENT_LOGIN=true;
 const PHONE_OFFICE="+998 78 555 08 07";
 /* Кнопка «Позвонить сейчас»: открывает набор номера на телефоне */
-function callBtn(){return '<a class="btn sec cl" href="tel:'+PHONE_OFFICE.replace(/[^\d+]/g,"")+'" onclick="hap(\'tap\')">'+I("phone")+' '+T("Позвонить сейчас","Hoziroq qoʻngʻiroq qilish")+'</a><p class="clp">'+PHONE_OFFICE+' · '+T("Пн–Сб, 06:00–22:00","Du–Sha, 06:00–22:00")+'</p>'}
+function callBtn(){return '<a class="btn sec cl" href="tel:'+PHONE_OFFICE.replace(/[^\d+]/g,"")+'" onclick="hap(\'tap\')">'+I("phone")+' '+T("Позвонить сейчас","Hoziroq qoʻngʻiroq qilish")+'</a><p class="clp">'+PHONE_OFFICE+'</p>'}
 function studentLogin(st,info){
  if(P.verified&&!st)return enterStudent(1);
  tab="welcome";$("ov").innerHTML="";syncBack();applyTheme();
