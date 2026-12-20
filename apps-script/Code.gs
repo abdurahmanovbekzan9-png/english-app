@@ -108,16 +108,14 @@ function onOpen() { SpreadsheetApp.getUi().createMenu("Тренажёр").addIte
 
 /* ---------- Проверка, что запрос идёт из Telegram ---------- */
 function verify(init) {
+  // Подпись проверяет checkTelegramSignature_ (students.gs): оба бота (BOT_TOKEN и APP_BOT_TOKEN), срок — сутки.
+  // Раньше здесь была своя проверка, которая падала с ошибкой на любых данных входа, и слова/профиль не сохранялись.
   const t = tok(); if (!init || !t) return null;
-  const pairs = init.split("&").map(x => { const i = x.indexOf("="); return [x.slice(0, i), decodeURIComponent(x.slice(i + 1).replace(/\+/g, " "))]; });
-  const hash = (pairs.find(p => p[0] === "hash") || [])[1];
-  const str = pairs.filter(p => p[0] !== "hash").sort((a, b) => a[0] < b[0] ? -1 : 1).map(p => p[0] + "=" + p[1]).join("\n");
-  const secret = Utilities.computeHmacSha256Signature(t, "WebAppData");
-  const sig = Utilities.computeHmacSha256Signature(str, secret).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
-  if (sig !== hash && !(typeof checkTelegramSignature_ == "function" && checkTelegramSignature_(init, t))) return null;  // второй бот: APP_BOT_TOKEN
-  const m = {}; pairs.forEach(p => m[p[0]] = p[1]);
-  if (Date.now() / 1000 - Number(m.auth_date || 0) > 86400) return null;
-  try { return JSON.parse(m.user); } catch (e) { return null; }
+  try {
+    const f = checkTelegramSignature_(String(init), t);
+    if (!f || !f.user || Date.now() / 1000 - Number(f.auth_date || 0) > 86400) return null;
+    return JSON.parse(f.user);
+  } catch (e) { return null; }
 }
 
 /* ---------- Приём данных ---------- */
@@ -131,7 +129,8 @@ function doPost(e) {
     if (!webhookOk_(e)) return ContentService.createTextOutput("ok");   // подделка: пришло не от Telegram (нет секретного слова)
     return handleTelegramUpdate(d);
   }
-  if (tok()) { const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth"); d.uid = String(u.id); }
+  const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth");   // без подписи Telegram ничего не пишем
+  d.uid = String(u.id);
   // Лимит: не больше 300 сохранений в час с одного аккаунта (защита от засорения таблицы)
   const rc = CacheService.getScriptCache(), rk = "rl_" + d.uid, rn = Number(rc.get(rk) || 0);
   if (rn >= 300) return ContentService.createTextOutput("limit");
@@ -163,7 +162,8 @@ function doGet(e) {
   const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
   if (p.action === "news") return newsResponse(); // новости из Telegram-канала (файл news.gs), без входа
   if (p.action === "content") return contentResponse_(); // упражнения Word Order (листы Tenses и Sentences), без входа
-  if (tok()) { const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON); uid = String(u.id); }
+  const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON);
+  uid = String(u.id);   // только свои данные: ID берётся из подписи Telegram, а не из адреса
   if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
   if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
   if (p.action === "attendance" && uid) { const a = attendance(uid); if (a) out.att = a; }
@@ -187,9 +187,9 @@ function contentResponse_() {
 /* ---------- Сообщения боту: проверка, что их прислал Telegram ----------
  * setupBotLang (bot.gs) придумывает секретное слово WEBHOOK_SECRET и регистрирует у Telegram адрес
  * вида …/exec?s=СЕКРЕТ. Сообщение без правильного слова — подделка, его игнорируем.
- * Пока setupBotLang не запущен (свойства WEBHOOK_SECRET нет), бот работает как раньше. */
+ * Если свойства WEBHOOK_SECRET нет, бот не отвечает: запустите setupBotLang. */
 function webhookOk_(e) {
   const secret = PROP.getProperty("WEBHOOK_SECRET");
-  if (!secret) return true;
+  if (!secret) return false;   // секрета нет — значит, бот не настроен: ничего не принимаем (запустите setupBotLang)
   return String((e && e.parameter && e.parameter.s) || "") === secret;
 }

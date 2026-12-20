@@ -145,6 +145,9 @@ function leagueRedeem_(u, d) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   var slotTxt = "";
   try {
+    // Награды — только студентам и преподавателям (кто вошёл по номеру телефона). XP считает само приложение,
+    // поэтому посторонний мог бы накрутить их и получить бесплатное занятие.
+    if (!isStudentOrTeacher_(u.id)) return { ok: false, reason: "not_student" };
     var sh = leagueSheet_(), r = leagueRow_(sh, u), bal = (Number(r.v[2]) || 0) - (Number(r.v[5]) || 0);
     if (r.isNew || bal < REWARD_XP) return { ok: false, reason: "balance", balance: Math.max(0, bal) };
     var s = d.slot ? scFind_(String(d.slot), u.id) : null;
@@ -159,6 +162,18 @@ function leagueRedeem_(u, d) {
   leagueNotify_("🎁 Награда за XP: бесплатный Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🆔 " + u.id +
     "\n🗓 " + (slotTxt || "занятие не выбрано — свяжитесь с учеником") + "\n💎 Списано " + REWARD_XP + " XP");
   return { ok: true, slot: slotTxt };
+}
+
+/** Студент (Telegram ID есть на листе «Студенты» — появляется после входа по номеру) или преподаватель. */
+function isStudentOrTeacher_(uid) {
+  uid = String(uid);
+  if (typeof teacherById_ == "function" && teacherById_(uid)) return true;
+  var sh = book_().getSheetByName(STUDENTS_SHEET);   // STUDENTS_SHEET — из students.gs
+  if (!sh || sh.getLastRow() < 2) return false;
+  var data = sh.getDataRange().getValues(), col = data[0].map(String).indexOf("Telegram ID");
+  if (col < 0) return false;
+  for (var r = 1; r < data.length; r++) if (String(data[r][col]) == uid) return true;
+  return false;
 }
 
 /* ---------- Speaking club: расписание и запись ---------- */
