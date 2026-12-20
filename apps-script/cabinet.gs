@@ -7,6 +7,9 @@
  *      СТУДЕНТ С ПОЛНОЙ ОПЛАТОЙ (ID этапов ниже, в STUDENT_STAGES).
  *      Учитель, время группы, курс и даты оплаты берутся из раздела «Покупатели».
  *      Запускается сам каждые 3 часа (триггер ставит setupCabinet).
+ *      Ученики НИКОГДА не удаляются с листа: кто ушёл из этих этапов, остаётся со статусом
+ *      «Бывший» (колонки «Статус» и «Ушёл»). Бывшие сохраняют вход в бота и приложение.
+ *      Если ученик вернулся — статус снова «Учится».
  *  • Вход по номеру (students.gs) сверяет номер с листами «Учителя» и «Студенты».
  *  • Учитель в приложении видит свои группы и отмечает «был / не был» → лист «Посещаемость».
  *  • Студент видит: оплачено до, сколько уроков прошло и осталось, свою посещаемость.
@@ -22,7 +25,8 @@ var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
 var TEACHERS_SHEET = "Учителя", ATT_SHEET = "Посещаемость", LESSONS_SHEET = "Уроки";
-var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход", "Telegram"];
+var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход", "Telegram", "Статус", "Ушёл"];
+var ST_ACTIVE = "Учится", ST_FORMER = "Бывший";
 var TEACHER_DAYS_BACK = 7;   // учитель видит ученика ещё неделю после окончания оплаты
 var TEACHER_DAYS_AHEAD = 2;  // учитель работает с уроками на сегодня, завтра и послезавтра
 // Длительность урока (часы): группа 2, онлайн 1, индив 1 (индив учитель может поменять на 2 в приложении)
@@ -73,7 +77,8 @@ function amoPages_(path, key) {
 function fv_(o, id) { var v = (o.custom_fields_values || []).filter(function (x) { return x.field_id == id; })[0]; return v && v.values[0] ? v.values[0].value : ""; }
 function d_(t) { return t ? Utilities.formatDate(new Date(t * 1000), "Asia/Tashkent", "yyyy-MM-dd") : ""; }
 
-/** Копирует действующих студентов из amoCRM на лист «Студенты». Сохраняет Telegram ID тех, кто уже входил. */
+/** Копирует действующих студентов из amoCRM на лист «Студенты». Сохраняет Telegram ID тех, кто уже входил.
+ *  Никого не удаляет: кого больше нет в amoCRM на этапах студентов, остаётся на листе со статусом «Бывший». */
 function syncStudents() {
   var t0 = Date.now();
   var f = STUDENT_STAGES.map(function (s, i) { return "filter[statuses][" + i + "][pipeline_id]=" + SALES_PIPELINE + "&filter[statuses][" + i + "][status_id]=" + s; }).join("&");
@@ -108,21 +113,41 @@ function syncStudents() {
   // Сохраняем Telegram ID и время входа из старого листа (по телефону)
   var sh = studentsSheetForSync_(), old = {}, data = sh.getDataRange().getValues();
   for (var r = 1; r < data.length; r++) if (data[r][10]) String(data[r][1]).split(/,\s*/).forEach(function (p) { if (p) old[p] = [data[r][10], data[r][11]]; });
+  var W = STUDENTS_HEAD.length, prev = data.slice(1).filter(function (x) { return String(x[0]).trim() || String(x[1]).trim(); })
+    .map(function (x) { x = x.slice(0, W); while (x.length < W) x.push(""); return x; });
+  // Защита: если amoCRM вдруг вернул пустой список, ничего не трогаем
+  if (!ids.length && prev.length) throw new Error("amoCRM вернул 0 студентов — лист «Студенты» не изменён");
 
   var rows = ids.map(function (id) {
     var c = cont[id] || { name: "", phone: "", tg: "" }, cu = cust[id], to = cu ? d_(cu.next_date) : "", from = "";
     if (to) { var x = new Date(to + "T00:00:00Z"); x.setUTCMonth(x.getUTCMonth() - 1); from = Utilities.formatDate(x, "UTC", "yyyy-MM-dd"); }
     var keep = c.phone.split(/,\s*/).map(function (p) { return old[p]; }).filter(Boolean)[0] || ["", ""];
     return [cell_(c.name), c.phone, stu[id], cu ? fv_(cu, CF.teacher) : "", cu ? fv_(cu, CF.time) : "", cu ? fv_(cu, CF.course) : "", cu ? fv_(cu, CF.lang) : "",
-            from, to, id, keep[0], keep[1], c.tg];
+            from, to, id, keep[0], keep[1], c.tg, ST_ACTIVE, ""];
   }).filter(function (r) { return r[1]; });
-  rows.sort(function (a, b) { return String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
+  var activeN = rows.length;
 
-  sh.getRange(1, 1, 1, STUDENTS_HEAD.length).setValues([STUDENTS_HEAD]).setFontWeight("bold");
-  sh.getRange(2, 1, Math.max(sh.getLastRow(), 2), STUDENTS_HEAD.length).clearContent();
-  if (rows.length) sh.getRange(2, 1, rows.length, STUDENTS_HEAD.length).setNumberFormat("@").setValues(rows);
-  PropertiesService.getScriptProperties().setProperty("STUDENTS_SYNC", new Date().toISOString() + " · " + rows.length);
-  console.log("Студентов: " + rows.length + " (сделок " + leads.length + ", с учителем " + rows.filter(function (r) { return r[3]; }).length + "), " + Math.round((Date.now() - t0) / 1000) + " сек");
+  // Бывшие: все прежние строки, которых нет среди действующих, остаются со статусом «Бывший»
+  var seen = {}, today = today_();
+  rows.forEach(function (x) { seen[String(x[9])] = 1; });
+  prev.forEach(function (x) {
+    var id = String(x[9]).trim();
+    if (id && seen[id]) return;   // ученик снова (или всё ещё) учится — строка уже обновлена из amoCRM
+    if (id) { seen[id] = 1; x[13] = ST_FORMER; x[14] = x[14] ? sdate_(x[14]) : today; }
+    else if (!String(x[13]).trim()) x[13] = "Вручную";   // строка, добавленная руками без amo контакта, тоже остаётся
+    x = x.map(function (v, i) { return (i == 7 || i == 8 || i == 14) ? sdate_(v) : (v instanceof Date ? v : String(v)); });
+    rows.push(x);
+  });
+  var formerN = rows.length - activeN;
+  rows.sort(function (a, b) { return (a[13] == ST_ACTIVE ? 0 : 1) - (b[13] == ST_ACTIVE ? 0 : 1) || String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
+
+  // Сначала записываем новый список, потом стираем только лишние строки ниже (если были дубли)
+  sh.getRange(1, 1, 1, W).setValues([STUDENTS_HEAD]).setFontWeight("bold");
+  if (rows.length) sh.getRange(2, 1, rows.length, W).setNumberFormat("@").setValues(rows);
+  var extra = sh.getLastRow() - rows.length - 1;
+  if (extra > 0) sh.getRange(rows.length + 2, 1, extra, W).clearContent();
+  PropertiesService.getScriptProperties().setProperty("STUDENTS_SYNC", new Date().toISOString() + " · " + activeN + " (бывших " + formerN + ")");
+  console.log("Студентов: " + activeN + ", бывших: " + formerN + " (сделок " + leads.length + ", с учителем " + rows.filter(function (r) { return r[13] == ST_ACTIVE && r[3]; }).length + "), " + Math.round((Date.now() - t0) / 1000) + " сек");
 }
 
 /** Telegram логин из amoCRM: «@name», «name» или ссылка t.me/name → name */
@@ -225,7 +250,7 @@ function cabMe_(u) {
   var inP = att.filter(function (a) { return from && a.d >= from && a.d < to; });
   var last = to ? addDays_(to, -1) : "";
   return { ok: true, teacher: t ? t.name : "", student: {
-    name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
+    former: String(row[13]) == ST_FORMER ? 1 : 0, name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
     total: lessonDays_(from, last), passed: lessonDays_(from, today < last ? today : last), left: lessonDays_(today > from ? addDays_(today, 1) : from, last),
     came: inP.filter(function (a) { return a.ok; }).length, missed: inP.filter(function (a) { return !a.ok; }).length,
     recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) } };
@@ -251,6 +276,7 @@ function teacherGroups_(t) {
   data.forEach(function (r) {
     if (String(r[3]).trim().toLowerCase() != t.name.toLowerCase()) return;
     if (sdate_(r[8]) && sdate_(r[8]) < minTo) return;
+    if (String(r[13]) == ST_FORMER && !sdate_(r[8])) return;   // бывший без даты оплаты — учителю не показываем
     var k = String(r[4] || "—");
     (g[k] = g[k] || []).push({ id: String(r[9]), n: String(r[0]), to: sdate_(r[8]), stage: String(r[2]),
       ph: String(r[1]).split(/,\s*/)[0] || "", tg: String(r[12] || "") });
