@@ -21,6 +21,55 @@
 
 var STUDENTS_SHEET = "Студенты";
 
+/* ТОЛЬКО ДЛЯ СВОИХ: true — приложение (книги, слова, упражнения, лига) и команды бота
+   работают только у студентов (в том числе «Бывших») и преподавателей.
+   Остальным бот и приложение показывают только запись на диагностику и «Позвонить».
+   Студент становится «своим», когда один раз подтвердит номер (в боте или в приложении)
+   и номер найдётся на листе «Студенты» или «Учителя». Выключить — поставить false. */
+var MEMBERS_ONLY = true;
+
+/** Свой ли это человек (студент, бывший студент или преподаватель). Ответ хранится 10 минут. */
+function isMember_(uid) {
+  uid = String(uid || "");
+  if (!uid) return false;
+  if (!MEMBERS_ONLY) return true;
+  var c = CacheService.getScriptCache(), v = c.get("mb_" + uid);
+  if (v) return v == "1";
+  var ok = false;
+  try { ok = isStudentOrTeacher_(uid); } catch (e) { console.error("isMember: " + e); }   // isStudentOrTeacher_ — в league.gs
+  c.put("mb_" + uid, ok ? "1" : "0", 600);
+  return ok;
+}
+
+/** Вход по номеру: ищет номер в «Учителя», потом в «Студенты», записывает Telegram ID.
+    Возвращает { role, name } или null. Общая для приложения и бота. */
+function loginByPhone_(phone, tgId) {
+  if (!phone) return null;
+  var tch = typeof teacherByPhone_ == "function" ? teacherByPhone_(phone, tgId) : null;
+  if (tch) { CacheService.getScriptCache().remove("mb_" + tgId); return { role: "teacher", name: tch.name }; }
+  var sh = studentsSheet_();
+  if (!sh) return null;
+  var data = sh.getDataRange().getValues();
+  var head = data[0].map(function (h) { return String(h).toLowerCase(); });
+  var colPhone = findCol_(head, ["телефон", "phone", "номер"]);
+  var colName  = findCol_(head, ["имя", "фио", "name", "студент"]);
+  if (colPhone < 0) return null;
+  var colTg = ensureCol_(sh, data, "Telegram ID");
+  var colAt = ensureCol_(sh, data, "Вход");
+  for (var r = 1; r < data.length; r++) {
+    var phones = String(data[r][colPhone]).split(/[,;\/]/).map(normPhone_);
+    if (phones.indexOf(phone) >= 0) {
+      if (tgId) {
+        sh.getRange(r + 1, colTg + 1).setValue(String(tgId));
+        sh.getRange(r + 1, colAt + 1).setValue(new Date());
+        CacheService.getScriptCache().remove("mb_" + tgId);
+      }
+      return { role: "student", name: colName >= 0 ? String(data[r][colName]) : "" };
+    }
+  }
+  return null;
+}
+
 function handleVerify(body) {
   var out;
   try { out = verifyStudent_(body); } catch (err) { console.error("verify: " + err); out = { ok: null, reason: "error" }; }
@@ -50,17 +99,8 @@ function verifyStudent_(body) {
     if (!c || !c.contact) return { ok: null, reason: "bad_signature" };
     var contact = JSON.parse(c.contact);
     var phone = normPhone_(contact.phone_number);
-    // Учитель? (лист «Учителя», файл cabinet.gs)
-    var tch = typeof teacherByPhone_ == "function" ? teacherByPhone_(phone, contact.user_id) : null;
-    if (tch) return { ok: true, role: "teacher", name: tch.name, phone: "+" + phone };
-    for (var r = 1; r < data.length; r++) {
-      var phones = String(data[r][colPhone]).split(/[,;\/]/).map(normPhone_);
-      if (phone && phones.indexOf(phone) >= 0) {
-        sh.getRange(r + 1, colTg + 1).setValue(String(contact.user_id));
-        sh.getRange(r + 1, colAt + 1).setValue(new Date());
-        return { ok: true, role: "student", name: colName >= 0 ? String(data[r][colName]) : "", phone: "+" + phone };
-      }
-    }
+    var who = loginByPhone_(phone, contact.user_id);
+    if (who) return { ok: true, role: who.role, name: who.name, phone: "+" + phone };
     return { ok: false, reason: "not_found", phone: "+" + phone };
   }
 

@@ -51,6 +51,19 @@ var TXT = {
     btnBook: "Записаться",
     chooseLang: "Выберите язык / Tilni tanlang:",
     langSaved: "Готово! Теперь бот и приложение на русском.",
+    // Для тех, кто у нас ещё не учится (приложение закрыто, см. MEMBERS_ONLY в students.gs)
+    welcomeNew: "Это <b>Orient English Express</b>: английский за 30 дней.\n\n" +
+                "📞 Запишитесь на <b>бесплатную диагностику</b> с завучем или позвоните нам прямо сейчас.\n\n" +
+                "🎓 <b>Уже учитесь у нас?</b> Нажмите «Я студент — войти» и подтвердите номер.",
+    btnCall: "☎️ Позвонить сейчас",
+    btnIamStudent: "🎓 Я студент — войти",
+    callMsg: "☎️ Нажмите на номер, чтобы позвонить:\n<b>{phone}</b>",
+    askPhone: "Нажмите кнопку внизу <b>«📱 Отправить мой номер»</b>.\nМы сверим его со списком студентов Orient English Express.",
+    btnSharePhone: "📱 Отправить мой номер",
+    loginOk: "✅ Готово{name}! Доступ открыт: книги, слова и упражнения ждут вас.",
+    loginNo: "Номер <b>{num}</b> не найден в списке студентов.\nЕсли вы учитесь у нас, позвоните: {phone}. Мы проверим и откроем доступ.",
+    loginForeign: "Отправьте, пожалуйста, свой номер кнопкой внизу, а не чужой контакт.",
+    onlyStudents: "🔒 Это доступно только студентам Orient English Express.\nЕсли вы учитесь у нас, нажмите «Я студент — войти».",
     // Запись на диагностику
     bookedTitle: "✅ <b>Вы записаны на бесплатную диагностику</b>",
     quickTitle: "✅ <b>Заявка принята!</b>\nОператор Orient English Express позвонит вам в ближайшее рабочее время и подберёт удобное время диагностики.\n\n📞 {phone}",
@@ -93,6 +106,18 @@ var TXT = {
     btnBook: "Yozilish",
     chooseLang: "Выберите язык / Tilni tanlang:",
     langSaved: "Tayyor! Endi bot va ilova oʻzbek tilida.",
+    welcomeNew: "Bu <b>Orient English Express</b>: 30 kunda ingliz tili.\n\n" +
+                "📞 Oʻquv boʻlimi rahbari bilan <b>bepul diagnostikaga</b> yoziling yoki hoziroq qoʻngʻiroq qiling.\n\n" +
+                "🎓 <b>Bizda oʻqiysizmi?</b> «Men oʻquvchiman — kirish» tugmasini bosib, raqamingizni tasdiqlang.",
+    btnCall: "☎️ Hoziroq qoʻngʻiroq qilish",
+    btnIamStudent: "🎓 Men oʻquvchiman — kirish",
+    callMsg: "☎️ Qoʻngʻiroq qilish uchun raqamni bosing:\n<b>{phone}</b>",
+    askPhone: "Pastdagi <b>«📱 Raqamimni yuborish»</b> tugmasini bosing.\nUni Orient English Express oʻquvchilari roʻyxati bilan solishtiramiz.",
+    btnSharePhone: "📱 Raqamimni yuborish",
+    loginOk: "✅ Tayyor{name}! Kirish ochildi: kitoblar, soʻzlar va mashqlar sizni kutmoqda.",
+    loginNo: "<b>{num}</b> raqami oʻquvchilar roʻyxatida topilmadi.\nAgar bizda oʻqisangiz, qoʻngʻiroq qiling: {phone}. Tekshirib, kirishni ochamiz.",
+    loginForeign: "Iltimos, pastdagi tugma orqali oʻz raqamingizni yuboring, boshqa kontaktni emas.",
+    onlyStudents: "🔒 Bu faqat Orient English Express oʻquvchilari uchun.\nAgar bizda oʻqisangiz, «Men oʻquvchiman — kirish» tugmasini bosing.",
     bookedTitle: "✅ <b>Siz bepul diagnostikaga yozildingiz</b>",
     quickTitle: "✅ <b>Ariza qabul qilindi!</b>\nOrient English Express operatori yaqin ish vaqtida qoʻngʻiroq qilib, diagnostika uchun qulay vaqtni tanlaydi.\n\n📞 {phone}",
     when: "🗓 {when}",
@@ -208,8 +233,15 @@ function saveSub_(from, lang, source) {
 
 // ===== Сообщения =====
 
-function mainKeyboard_(lang) {
+function mainKeyboard_(lang, member) {
   var other = lang == "uz" ? "ru" : "uz";
+  // Чужим (ещё не учатся у нас): только запись на диагностику, звонок и вход для студентов
+  if (!member) return { inline_keyboard: [
+    [{ text: tx_(lang, "btnDiag"), web_app: { url: leadUrl_(lang) } }],
+    [{ text: tx_(lang, "btnCall"), callback_data: "call" }],
+    [{ text: tx_(lang, "btnIamStudent"), callback_data: "login" }],
+    [{ text: tx_(lang, "btnOtherLang"), callback_data: "lang:" + other }]
+  ]};
   return { inline_keyboard: [
     [{ text: tx_(lang, "btnApp"), web_app: { url: appUrl_(lang) } }],
     [{ text: tx_(lang, "btnDiag"), web_app: { url: leadUrl_(lang) } }],
@@ -218,10 +250,52 @@ function mainKeyboard_(lang) {
   ]};
 }
 
-function sendWelcome_(chatId, firstName, lang) {
-  var caption = "<b>" + tx_(lang, "hello") + (firstName ? ", " + escapeHtml_(firstName) : "") + "! 👋</b>\n" + tx_(lang, "welcome");
-  var r = tg_("sendPhoto", { chat_id: chatId, photo: WELCOME_IMG, caption: caption, parse_mode: "HTML", reply_markup: mainKeyboard_(lang) });
-  if (!r.ok) tg_("sendMessage", { chat_id: chatId, text: caption, parse_mode: "HTML", reply_markup: mainKeyboard_(lang) });
+function sendWelcome_(chatId, firstName, lang, uid) {
+  var member = memberSafe_(uid || chatId);
+  var caption = "<b>" + tx_(lang, "hello") + (firstName ? ", " + escapeHtml_(firstName) : "") + "! 👋</b>\n" + tx_(lang, member ? "welcome" : "welcomeNew");
+  var r = tg_("sendPhoto", { chat_id: chatId, photo: WELCOME_IMG, caption: caption, parse_mode: "HTML", reply_markup: mainKeyboard_(lang, member) });
+  if (!r.ok) tg_("sendMessage", { chat_id: chatId, text: caption, parse_mode: "HTML", reply_markup: mainKeyboard_(lang, member) });
+}
+
+/** Свой ли человек (students.gs → isMember_). Если файла students нет — пускаем всех, как раньше. */
+function memberSafe_(uid) { return typeof isMember_ == "function" ? isMember_(uid) : true; }
+
+/** «Позвонить сейчас»: номер текстом (в Telegram он нажимается) и карточка контакта с кнопкой звонка. */
+function sendCall_(chatId, lang) {
+  tg_("sendMessage", { chat_id: chatId, parse_mode: "HTML", text: tx_(lang, "callMsg") });
+  tg_("sendContact", { chat_id: chatId, phone_number: PHONE.replace(/[^\d+]/g, ""), first_name: "Orient English Express" });
+}
+
+/** «Я студент — войти»: кнопка внизу, которая отправляет боту номер человека. */
+function askPhone_(chatId, lang) {
+  tg_("sendMessage", { chat_id: chatId, parse_mode: "HTML", text: tx_(lang, "askPhone"),
+    reply_markup: { keyboard: [[{ text: tx_(lang, "btnSharePhone"), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+}
+
+/** Человек прислал номер кнопкой. Принимаем только его собственный номер (user_id совпадает). */
+function loginContact_(m, lang) {
+  var chat = m.chat.id, from = m.from || {}, c = m.contact || {};
+  if (!c.user_id || String(c.user_id) != String(from.id)) {
+    tg_("sendMessage", { chat_id: chat, text: tx_(lang, "loginForeign") });
+    return;
+  }
+  var phone = normPhone_(c.phone_number);   // normPhone_, loginByPhone_ — students.gs
+  var who = typeof loginByPhone_ == "function" ? loginByPhone_(phone, from.id) : null;
+  if (!who) {
+    tg_("sendMessage", { chat_id: chat, parse_mode: "HTML", text: tx_(lang, "loginNo", { num: "+" + phone }),
+      reply_markup: { remove_keyboard: true } });
+    sendWelcome_(chat, from.first_name, lang, from.id);
+    return;
+  }
+  var nm = who.name ? ", " + escapeHtml_(String(who.name).split(" ")[0]) : "";
+  tg_("sendMessage", { chat_id: chat, parse_mode: "HTML", text: tx_(lang, "loginOk", { name: nm }), reply_markup: { remove_keyboard: true } });
+  sendWelcome_(chat, from.first_name, lang, from.id);
+}
+
+/** Команды только для своих: чужим — объяснение и кнопка входа. */
+function onlyStudents_(chatId, lang) {
+  tg_("sendMessage", { chat_id: chatId, text: tx_(lang, "onlyStudents"),
+    reply_markup: { inline_keyboard: [[{ text: tx_(lang, "btnIamStudent"), callback_data: "login" }], [{ text: tx_(lang, "btnDiag"), web_app: { url: leadUrl_(lang) } }]] } });
 }
 
 function sendContact_(chatId, lang) {
@@ -255,7 +329,10 @@ function handleTelegramUpdate(update) {
       var saved = botLang_(from.id), lang = saved || detectLang_(from);
       var text = String(m.text || "").split("@")[0].trim();
       var cmd = text.split(/\s+/)[0];
-      if (cmd == "/start") {
+      var guarded = ["/app", "/progress", "/lessons"].indexOf(cmd) >= 0;
+      if (m.contact) loginContact_(m, lang);
+      else if (guarded && !memberSafe_(from.id)) onlyStudents_(chat, lang);
+      else if (cmd == "/start") {
         var source = String(text.split(/\s+/)[1] || "").replace(/[^\w\-]/g, "").slice(0, 40);
         saveSub_(from, lang, source);
         if (!saved) setChatMenu_(chat, lang);
@@ -288,7 +365,10 @@ function handleTelegramUpdate(update) {
         if (chatId) { setChatMenu_(chatId, nl); sendWelcome_(chatId, cq.from && cq.from.first_name, nl); }
       } else {
         tg_("answerCallbackQuery", { callback_query_id: cq.id });
-        if (data == "contact" && chatId) sendContact_(chatId, botLang_(cq.from && cq.from.id) || detectLang_(cq.from));
+        var cl = botLang_(cq.from && cq.from.id) || detectLang_(cq.from);
+        if (data == "contact" && chatId) sendContact_(chatId, cl);
+        else if (data == "call" && chatId) sendCall_(chatId, cl);
+        else if (data == "login" && chatId) askPhone_(chatId, cl);
       }
     }
   } catch (err) {

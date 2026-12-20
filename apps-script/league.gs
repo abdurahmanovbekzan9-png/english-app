@@ -39,6 +39,7 @@ function handleLeague(d) {
   try {
     var u = leagueUser_(d.init);
     if (!u) out = { ok: false, reason: "no_telegram" };
+    else if (typeof isMember_ == "function" && !isMember_(u.id)) out = { ok: false, reason: "not_student" };   // только свои (students.gs)
     else if (d.action == "xp") out = leagueXp_(u, Number(d.xp) || 0);
     else if (d.action == "league") out = leagueTop_(u);
     else if (d.action == "redeem") out = leagueRedeem_(u, d);
