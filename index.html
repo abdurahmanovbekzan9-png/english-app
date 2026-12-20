@@ -261,6 +261,7 @@ html.hb,html.hb body{background:var(--bg)}
 .lgr.tst.no .nm b{color:var(--s);text-decoration:line-through}.lgr.tst.no .mk{border-color:var(--bad);color:var(--bad)}
 .ttop{font-family:var(--serif);color:var(--t);font-size:22px;line-height:1.25;margin:6px 0 0}.tno{color:var(--s);font-family:Inter,sans-serif;font-size:14px}
 .li.on{color:var(--au)}.tgc p{margin-top:3px}.tcnt{font-family:Inter,sans-serif;font-size:12px;color:var(--s);font-weight:400;margin-left:6px}
+a.btn{text-decoration:none;box-sizing:border-box}.clp{margin:6px 0 0;text-align:center;font-size:13px;opacity:.7}
 .tlk{display:block;width:100%;margin-top:14px;border:0;background:none;color:var(--s);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* Книги: чтение как в EWA */
 .rc{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0 20px;margin:2px 0 18px}.rc small{display:block;color:var(--au);letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:500}.rc b{display:block;font-family:var(--serif);font-size:28px;font-weight:500;line-height:1.15;margin:8px 0 2px;color:var(--t)}.rc p{margin:0 0 16px}
@@ -895,9 +896,12 @@ function qend(){
  const sw=(RD.seen||[]).filter(x=>x.t);if(sw.length)$("app").querySelector(".c").insertAdjacentHTML("afterend",'<div class="sw"><h2>'+T("Слова, которые вы открывали","Siz ochgan soʻzlar")+'</h2>'+sw.map(x=>'<div class="wr"><span><b>'+esc(x.w)+'</b><p>'+esc(x.t)+'</p></span></div>').join("")+'<button class="btn sec" id="swa" onclick="seenAdd()"'+(sw.every(x=>W.some(y=>!isSet(y)&&y.w.toLowerCase()==x.w))?' disabled>✓ '+T("Все уже в словаре","Hammasi lugʻatda"):'>＋ '+T("Добавить все в словарь","Hammasini lugʻatga"))+'</button></div>');
 }
 /* ===== Вход для студентов по номеру телефона ===== */
-/* Включить (true), когда в таблице заполнен лист «Студенты». Пока false — вход как раньше, без проверки номера. */
-const STUDENT_LOGIN=false;
+/* true — книги, слова и упражнения только для своих (студенты, бывшие студенты, преподаватели): вход по номеру.
+   Остальным видна только запись на диагностику и кнопка «Позвонить». Сервер проверяет то же самое (MEMBERS_ONLY в students.gs). */
+const STUDENT_LOGIN=true;
 const PHONE_OFFICE="+998 78 555 08 07";
+/* Кнопка «Позвонить сейчас»: открывает набор номера на телефоне */
+function callBtn(){return '<a class="btn sec cl" href="tel:'+PHONE_OFFICE.replace(/[^\d+]/g,"")+'" onclick="hap(\'tap\')">'+I("phone")+' '+T("Позвонить сейчас","Hoziroq qoʻngʻiroq qilish")+'</a><p class="clp">'+PHONE_OFFICE+' · '+T("Пн–Сб, 06:00–22:00","Du–Sha, 06:00–22:00")+'</p>'}
 function studentLogin(st,info){
  if(P.verified&&!st)return enterStudent(1);
  tab="welcome";$("ov").innerHTML="";syncBack();applyTheme();
@@ -913,7 +917,7 @@ function studentLogin(st,info){
  '<p class="ey">'+T("Для студентов и преподавателей","Oʻquvchilar va oʻqituvchilar uchun")+'</p><h1>'+T("Вход<em>для студентов.</em>","Oʻquvchilar<em>uchun kirish.</em>")+'</h1><p>'+T("Приложение с книгами, словами и упражнениями доступно только ученикам Orient English Express.","Kitoblar, soʻzlar va mashqlar ilovasi faqat Orient English Express oʻquvchilari uchun.")+'</p>'+
  '<div class="steps"><div><span>1</span>'+T("Нажмите «Подтвердить номер»","«Raqamni tasdiqlash» tugmasini bosing")+'</div><div><span>2</span>'+T("Telegram отправит ваш номер одной кнопкой","Telegram raqamingizni bitta tugma bilan yuboradi")+'</div><div><span>3</span>'+T("Если вы в списке студентов, сразу войдёте. Больше вход спрашивать не будем","Roʻyxatda boʻlsangiz, darhol kirasiz. Qayta soʻramaymiz")+'</div></div>'+msg+
  (st=="wait"?'':'<button class="btn" style="margin-top:22px" '+(can?'':'disabled')+' onclick="verifyPhone()">'+I("phone")+(st=="no"||st=="err"?' '+T("Проверить ещё раз","Qayta tekshirish"):' '+T("Подтвердить номер","Raqamni tasdiqlash"))+'</button>')+
- (st=="no"||st=="revoked"?'<button class="btn sec" onclick="lead(\'quick\')">'+T("Не студент? Оставить заявку","Oʻquvchi emasmisiz? Ariza qoldiring")+' '+I("up")+'</button>':'')+'</div>';
+ (st=="no"||st=="revoked"?'<button class="btn sec" onclick="lead(\'quick\')">'+T("Не студент? Записаться на диагностику","Oʻquvchi emasmisiz? Diagnostikaga yozilish")+' '+I("up")+'</button>'+callBtn():'')+'</div>';
 }
 function verifyPhone(){
  try{tg.requestContact((ok,res)=>{
@@ -943,6 +947,7 @@ function welcome(){
  $("app").innerHTML='<div class="wl"><div class="top2"><span class="brand">'+brand()+'</span>'+langBtn()+'</div><p class="ey">'+T("Английский для взрослых","Kattalar uchun ingliz tili")+'</p><h1>'+T("Английский<em>за 30 дней.</em>","Ingliz tili<em>30 kunda.</em>")+'</h1><p class="lead2">'+T("Для взрослых, которым важен результат.","Natija muhim boʻlgan kattalar uchun.")+'</p><p>'+T("Научим говорить, понимать, читать и грамотно писать. Без учебников и домашних заданий.","Gapirish, tushunish, oʻqish va savodli yozishni oʻrgatamiz. Darsliklar va uy vazifalarisiz.")+'</p>'+
  '<div class="gt"><span class="sh">'+I("shield")+'</span><span><small>'+T("Официальная гарантия по договору","Shartnoma boʻyicha rasmiy kafolat")+'</small><b>'+T("С вас — только посещение занятий. С нас — результат. <em>Или вернём 100% оплаты.</em>","Sizdan — faqat darslarga qatnashish. Bizdan — natija. <em>Aks holda toʻlovning 100% qaytariladi.</em>")+'</b></span></div>'+
  '<button class="btn" onclick="lead(\'quick\')">'+T("Записаться на бесплатную диагностику","Bepul diagnostikaga yozilish")+' '+I("up")+'</button>'+
+ (STUDENT_LOGIN?callBtn():'')+
  '<button class="btn sec" onclick="'+(STUDENT_LOGIN?'studentLogin()':'enterStudent(1)')+'">'+I("cap")+' '+T("Я студент — войти","Men oʻquvchiman — kirish")+'</button>'+
  '<button class="tlk" onclick="studentLogin()">'+T("Я преподаватель — вход по номеру","Men oʻqituvchiman — raqam orqali kirish")+'</button>'+
  '<div class="stats"><div><b>8 000+</b><span>'+T("выпускников","bitiruvchi")+'</span></div><div><b>24/6</b><span>'+T("занятия в удобное время","qulay vaqtda darslar")+'</span></div></div></div>';

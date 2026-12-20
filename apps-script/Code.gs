@@ -131,6 +131,7 @@ function doPost(e) {
   }
   const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth");   // без подписи Telegram ничего не пишем
   d.uid = String(u.id);
+  if (typeof isMember_ == "function" && !isMember_(d.uid)) return ContentService.createTextOutput("not_student");   // только свои (students.gs)
   // Лимит: не больше 300 сохранений в час с одного аккаунта (защита от засорения таблицы)
   const rc = CacheService.getScriptCache(), rk = "rl_" + d.uid, rn = Number(rc.get(rk) || 0);
   if (rn >= 300) return ContentService.createTextOutput("limit");
@@ -163,6 +164,7 @@ function doGet(e) {
   if (p.action === "news") return newsResponse(); // новости из Telegram-канала (файл news.gs), без входа
   if (p.action === "content") return contentResponse_(); // упражнения Word Order (листы Tenses и Sentences), без входа
   const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON);
+  if (typeof isMember_ == "function" && !isMember_(u.id)) return ContentService.createTextOutput(JSON.stringify({ error: "not_student" })).setMimeType(ContentService.MimeType.JSON);
   uid = String(u.id);   // только свои данные: ID берётся из подписи Telegram, а не из адреса
   if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
   if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
