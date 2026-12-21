@@ -275,13 +275,92 @@ a.btn{text-decoration:none;box-sizing:border-box}.clp{margin:6px 0 0;text-align:
 .rhint{font-size:13px;margin-top:4px}
 .rpl{width:42%;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.rpl svg.i{width:18px;height:18px}
 .sw{margin-top:28px}.sw .wr{display:flex;padding:12px 0;border-bottom:1px solid var(--line)}.sw .wr b{display:block;font-family:var(--serif);font-size:20px;font-weight:500;color:var(--t)}.sw .wr p{margin:0}.sw .btn{margin:16px 0 170px}
+/* ===== Стиль Б (декабрь 2026): светлый и понятный для взрослых 30+ =====
+   Белый фон, зелёный акцент, крупные кнопки со скруглением, плитки разделов, меню с иконками.
+   Весь стиль Б — в этом блоке: если удалить его, вернётся «тихая роскошь». */
+:root{--bg:#FFFFFF;--card:#F4F6F3;--p:#1F7A5A;--pd:#1F7A5A;--au:#1F7A5A;--t:#1F2421;--s:#5E665F;--ok:#1F7A5A;--bad:#C2483D;--ac:#1F7A5A;--line:#E4E7E2;--soft:#EEF2EE;--okbg:#E5F5EC;--badbg:#FBE9E7;--hl:#FFEFC2;--dash:#C3CAC5;--slot:#F7F9F7;--nav:#FFFFFF;--navt:#5E665F;--dis:#E4E7E2;--inv:#FFFFFF;--serif:"Inter",system-ui,sans-serif;
+ --t1:#FFF1D6;--t1i:#A86A00;--t2:#E3F0FF;--t2i:#2F6FB3;--t3:#F1E8FF;--t3i:#6B45A8;--t4:#E5F5EC;--t4i:#1F7A5A;--plb:#1F7A5A;--plt:#FFFFFF}
+html.dk{--bg:#0F1A16;--card:#18251F;--p:#4CC38A;--pd:#4CC38A;--au:#4CC38A;--t:#E8EFEA;--s:#9AA8A0;--ok:#4CC38A;--bad:#E07A6F;--line:#24352E;--soft:#1B2A24;--okbg:#173326;--badbg:#3A1F1C;--hl:#4A4220;--dash:#3A4E45;--slot:#14201B;--nav:#0F1A16;--navt:#9AA8A0;--dis:#24352E;--inv:#0F1A16;
+ --t1:#33290F;--t1i:#F2C062;--t2:#132A40;--t2i:#7FB3EE;--t3:#2A1F3D;--t3i:#B99BEA;--t4:#173326;--t4i:#4CC38A;--plb:#1D4D3B;--plt:#E8EFEA}
+body{font-size:16px}
+h1{font-weight:600;font-size:30px;line-height:1.15;letter-spacing:-.01em}
+h1 em,h1 i{font-style:normal;color:var(--t)}
+h2{font-size:19px;font-weight:600;letter-spacing:0;text-transform:none;margin:30px 0 12px}
+.ey{font-size:14px;letter-spacing:0;text-transform:none}
+p{line-height:1.5}
+.lgb{font-size:12px;letter-spacing:.08em}
+.btn{background:var(--au);color:var(--inv);border-radius:14px;font-size:17px;font-weight:600;letter-spacing:0;padding:17px}
+.btn.sec{background:var(--bg);color:var(--t);border:1.5px solid var(--dash);padding:16px}
+.wl .btn.sec{border-color:var(--dash)}
+.chip{border-radius:12px;font-size:15px}.chip.on{background:var(--au);border-color:var(--au)}
+.x{border:0;background:var(--card)}
+.bar{height:6px;border-radius:3px}.bar i{border-radius:3px}
+/* разделы: плитки вместо строк с линиями */
+.card{background:var(--card);border:0;border-radius:16px;margin:0 0 10px;padding:14px 16px;gap:14px}
+.card .ic{width:48px;height:48px;min-width:48px;border-radius:14px;background:var(--t4)!important;color:var(--t4i);font-family:Inter,sans-serif;font-size:18px;font-weight:600;justify-content:center}
+.card .ic svg.i{width:24px;height:24px;stroke-width:1.8}
+.card b{font-size:17px;font-weight:600}.card p{font-size:14px}
+.card:not(.off):not(.qa):after{font-size:20px}
+.card.qa{background:var(--card);border:1.5px solid transparent;padding:16px!important;font-size:17px}
+.card.bk{padding-right:36px}.card.bk:after{right:16px;top:16px}
+.lv{border-radius:6px}
+.top h1{font-size:26px}
+.ru{font-size:24px;font-weight:600;line-height:1.3}
+.slot{border-radius:12px}.rd{font-size:20px;line-height:1.65}
+.stat b{font-weight:600;font-size:28px}
+.sheet{border-radius:20px 20px 0 0;border:0}.sheet b{font-size:22px;font-weight:600}
+/* нижнее меню: иконка + подпись */
+.nav{padding:8px 6px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.nav button{gap:4px;padding:6px 2px}.nav button svg{display:block;width:26px;height:26px;stroke-width:1.7}
+.nav small{font-size:12.5px;font-weight:500;letter-spacing:0}
+.nav button.on{color:var(--au)}.nav button.on small{font-weight:700}
+.nav button:after{display:none}
+/* главная: план на сегодня */
+.hi{font-size:29px;margin:22px 0 4px}
+.nxl{font-size:15px;color:var(--s);margin:0 0 18px}.nxl b{color:var(--t);font-weight:600}
+.pl{background:var(--plb);color:var(--plt);border-radius:22px;padding:18px 18px 16px}
+.pl .r{display:flex;justify-content:space-between;align-items:baseline}
+.pl h3{margin:0;font-size:20px;font-weight:700;color:var(--plt)}.pl .r span{font-size:14px;opacity:.85}
+.pl .pb{height:6px;background:rgba(255,255,255,.28);border-radius:3px;margin:12px 0 4px;overflow:hidden}.pl .pb i{display:block;height:100%;background:var(--plt);border-radius:3px}
+.pst{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;border-top:1px solid rgba(255,255,255,.2);background:none;color:var(--plt);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer}
+.pst:first-of-type{border-top:0}
+.pst small{display:block;font-size:13.5px;font-weight:400;opacity:.85;margin-top:1px}
+.pst .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--plt);flex:none;display:flex;align-items:center;justify-content:center}
+.pst .ck svg.i{width:16px;height:16px;stroke-width:3;color:var(--plb)}
+.pst.dn .ck{background:var(--plt)}.pst.dn>span:nth-child(2){opacity:.75}
+.pst .gr{margin-left:auto;opacity:.8}.pst .gr svg.i{width:18px;height:18px}
+.pl .btn{background:var(--plt);color:var(--plb);margin-top:10px}
+.pl .ok{font-size:15px;margin:6px 0 2px;opacity:.9}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 6px}
+.tl button{border:0;border-radius:18px;padding:14px;min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;font:inherit;font-size:17px;font-weight:600;color:var(--t);cursor:pointer}
+.tl button svg.i{width:26px;height:26px}.tl small{display:block;font-weight:400;font-size:13.5px;color:var(--s);margin-top:2px}
+.tl button:active{opacity:.75}
+.tl .a{background:var(--t1)}.tl .a svg{color:var(--t1i)}.tl .b{background:var(--t2)}.tl .b svg{color:var(--t2i)}.tl .c{background:var(--t3)}.tl .c svg{color:var(--t3i)}.tl .d{background:var(--t4)}.tl .d svg{color:var(--t4i)}
+.mrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:0;border-radius:16px;background:var(--card);color:var(--t);font:inherit;font-size:15px;margin-top:10px;cursor:pointer}.mrow span{color:var(--s)}.mrow span b{color:var(--au);font-weight:600}
+/* упражнения: цвет значков по порядку */
+.pr .card:nth-child(1) .ic{background:var(--t3)!important;color:var(--t3i)}.pr .card:nth-child(2) .ic{background:var(--t2)!important;color:var(--t2i)}.pr .card:nth-child(3) .ic{background:var(--t1)!important;color:var(--t1i)}.pr .card:nth-child(4) .ic{background:var(--t4)!important;color:var(--t4i)}
+.hint{display:flex;gap:10px;align-items:flex-start;background:var(--okbg);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--t);margin:0 0 16px}.hint svg.i{color:var(--au);margin-top:1px}
+.wod{font-size:16px;color:var(--s);margin:4px 0 16px}
+/* книга: подсказка сверху и заметная кнопка перевода */
+.rhint{margin:0 0 14px}
+.rk{font-size:13px;letter-spacing:0;text-transform:none}.rh{font-size:28px;font-weight:700}
+.rd .pp{font-family:Inter,sans-serif}
+.w{border-bottom:1.5px dotted var(--dash)}
+.ptr{display:inline-flex;align-items:center;gap:6px;opacity:1;margin:2px 0 16px;padding:8px 12px;border-radius:10px;background:var(--card);color:var(--t);font:500 14px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.ptr svg.i{width:16px;height:16px;color:var(--au)}
+.ptx{margin:-6px 0 16px;border-left:3px solid var(--au);font-size:16px}
+.rc{background:var(--card);border:0;border-radius:18px;padding:16px}.rc small{letter-spacing:0;text-transform:none;font-size:14px;font-weight:600}.rc b{font-size:22px;font-weight:700}
+.td{border:0}.lvc{border-top:0}
+.lgn0{font-size:14px}
+.lgr .rk{width:auto;min-width:26px;flex:none}
+.wl h1 em{font-style:normal}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
 <script>
 const SHOW_NEWS=false; /* блок новостей на главной: true — показать снова (посты из Telegram-канала, файл news.gs) */
 const API_URL="https://script.google.com/macros/s/AKfycbyzSfQkHh78EeNQYFWISRYqnAVc3moQL1ZwyQQPWGIuBoOI8rDGPsTRwjGynekOxTFO/exec"; /* ссылка Google Apps Script для записи результатов (появится на следующем шаге) */
 const tg=window.Telegram&&Telegram.WebApp; if(tg){try{tg.ready();tg.expand()}catch(e){}}
-const ICONS={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',books:'<path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5A2.5 2.5 0 0 1 4 18.5"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',wo:'<rect x="3" y="4" width="7" height="6" rx="2"/><rect x="14" y="4" width="7" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',vo:'<path d="M3 19 8 5l5 14M5 14h6"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M21 12v7"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',up:'<path d="M7 17 17 7M8 7h9v9"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',flame:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"/>',star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',check:'<path d="M20 6 9 17l-5-5"/>',cards:'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',test:'<path d="m3 6 2 2 4-4M3 14l2 2 4-4M13 6h8M13 14h8"/>',link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',chev:'<path d="m9 6 6 6-6 6"/>',door:'<path d="M14 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/><path d="M10 17l5-5-5-5M15 12H3"/>',play:'<path d="M8 5v14l11-7z"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
+const ICONS={task:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/>',rep:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',tr:'<path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 3-2 6-6 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',books:'<path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5A2.5 2.5 0 0 1 4 18.5"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',wo:'<rect x="3" y="4" width="7" height="6" rx="2"/><rect x="14" y="4" width="7" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',vo:'<path d="M3 19 8 5l5 14M5 14h6"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M21 12v7"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',up:'<path d="M7 17 17 7M8 7h9v9"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',flame:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"/>',star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',check:'<path d="M20 6 9 17l-5-5"/>',cards:'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',test:'<path d="m3 6 2 2 4-4M3 14l2 2 4-4M13 6h8M13 14h8"/>',link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',chev:'<path d="m9 6 6 6-6 6"/>',door:'<path d="M14 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/><path d="M10 17l5-5-5-5M15 12H3"/>',play:'<path d="M8 5v14l11-7z"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
 /* Логотип хранится в папке img рядом с index.html */
 const logo=()=>'';
 const brand=()=>'<span class="wm" role="img" aria-label="Orient English Express"></span>';
@@ -356,7 +435,7 @@ async function load(){
  if(wantLead())lead("book");
  pullW().then(()=>{if($("nw"))words()});
 }
-function nav(){syncBack();const t=[["home",T("Главная","Asosiy"),"tab='home';view()"],["books",T("Книги","Kitoblar"),"books()"],["practice",T("Практика","Mashq"),"practice()"],["profile",T("Профиль","Profil"),"tab='profile';view()"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'"><small>'+x[1]+'</small></button>').join("")+'</div>'}
+function nav(){syncBack();const t=[["home",T("Главная","Asosiy"),"tab='home';view()","home"],["books",T("Книги","Kitoblar"),"books()","book"],["practice",T("Упражнения","Mashqlar"),"practice()","task"],["profile",T("Профиль","Profil"),"tab='profile';view()","user"]];return '<div class="nav">'+t.map(x=>'<button class="'+(tab==x[0]?"on":"")+'" onclick="hap(\'tap\');'+x[2]+'">'+I(x[3])+'<small>'+x[1]+'</small></button>').join("")+'</div>'}
 function view(){ $("ov").innerHTML="";try{rdStop();RD.on=0}catch(e){} if(isTeacher()){tab=="tprof"?tProfile():tab=="tgg"&&TG.cur>=0?tgg():tab=="tall"&&TG.cur>=0?tAll():TG.groups?tgr():tGroups();return} tab=="profile"?profile():tab=="books"?books():tab=="practice"?practice():tab=="league"?league():tab=="my"?myLessons():tab=="tg"?tgr():home() }
 /* ===== Новости и акции: последние посты Telegram-канала центра (обновляет Apps Script, файл news.gs) ===== */
 let NEWS;try{NEWS=JSON.parse(localStorage.getItem("news")||"null")||undefined}catch(e){}
@@ -378,25 +457,42 @@ async function pullNews(){
  catch(e){if(!NEWS)NEWS=null}
  if(tab=="home"&&$("nws"))$("nws").outerHTML=newsBlock();
 }
+/* ===== План на сегодня: 3 коротких шага (книга, 10 слов, 5 предложений). Галочки сбрасываются каждый день ===== */
+function dp(){const d=new Date().toDateString();if(!P.dp||P.dp.d!==d)P.dp={d,r:0,w:0,s:0};return P.dp}
+function dpMark(k){const x=dp();if(!x[k]){x[k]=1;saveP()}}
+/* Шаг «книга»: продолжить с места остановки, иначе открыть список книг */
+function planRead(){hap("tap");const L=BP.last&&bk(BP.last.b);L&&L.ch[BP.last.c]?read(L.id,BP.last.c,BP.last.i||0):books()}
+/* Шаг «10 слов»: набор, где меньше всего выучено, 10 самых новых слов, сразу карточки «Знаю / Не знаю» */
+function planWords(){hap("tap");
+ const S=VOCAB.slice().sort((a,b)=>a.l.filter((x,k)=>vb(a,k)>=3).length/a.l.length-b.l.filter((x,k)=>vb(b,k)>=3).length/b.l.length)[0];
+ const ks=S.l.map((x,k)=>k).sort((a,b)=>vb(S,a)-vb(S,b)||Math.random()-.5).slice(0,10);
+ VS=S.id;BK="tab='home';view()";PL=ks.map(k=>ensure(S,k));PLV=1;WT={m:"fc",l:sh(PL.slice()),i:0,sc:0,f:0,plan:1};fr();
+}
+/* Шаг «5 предложений»: Word Order под уровень студента, без выбора фильтров */
+function planSent(){hap("tap");F={tense:"all",type:"all",level:/A1/.test((P.reg&&P.reg.lvl)||"")?"1":"all"};start(5)}
 function home(){
- tab="home";const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c],h=new Date().getHours(),lv=xpLv(P.xp),nm=(P.reg&&P.reg.name)||U.first_name||"";
- const DW={ru:["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"],uz:["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"]},MG={ru:["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],uz:["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"]},d=new Date();
- const date=LANG=="uz"?d.getDate()+"-"+MG.uz[d.getMonth()]+", "+DW.uz[d.getDay()]:DW.ru[d.getDay()]+", "+d.getDate()+" "+MG.ru[d.getMonth()];
+ tab="home";const h=new Date().getHours(),nm=(P.reg&&P.reg.name)||U.first_name||"",x=dp(),s=CAB&&CAB.student;
  const hi=h<5?T("Доброй ночи","Xayrli tun"):h<12?T("Доброе утро","Xayrli tong"):h<18?T("Добрый день","Xayrli kun"):T("Добрый вечер","Xayrli kech");
- /* Один главный шаг дня: продолжить книгу, иначе Word Order */
- const step=LC?{k:T("Чтение · 10 минут","Oʻqish · 10 daqiqa"),t:esc(L.t),p:esc(LC.t),go:"read('"+L.id+"',"+BP.last.c+","+BP.last.i+")",b:T("Продолжить чтение","Oʻqishni davom ettirish")}
-  :{k:T("Практика · 10 минут","Mashq · 10 daqiqa"),t:"Word Order",p:T("Соберите 10 предложений по-английски","10 ta inglizcha gap tuzing"),go:"setup()",b:T("Начать","Boshlash")};
+ const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c];
+ const st=[["r",T("Прочитать главу","Bobni oʻqish"),LC?esc(L.t)+" · "+T("5 минут","5 daqiqa"):T("Книга на ваш уровень · 5 минут","Darajangizga mos kitob · 5 daqiqa"),"planRead()",T("Читать","Oʻqish")],
+  ["w",T("Выучить 10 слов","10 ta soʻz yodlash"),T("Карточки · 5 минут","Kartalar · 5 daqiqa"),"planWords()",T("10 слов","10 ta soʻz")],
+  ["s",T("Собрать 5 предложений","5 ta gap tuzish"),T("Порядок слов · 5 минут","Soʻz tartibi · 5 daqiqa"),"planSent()",T("5 предложений","5 ta gap")]];
+ const n=st.filter(q=>x[q[0]]).length,nx=st.find(q=>!x[q[0]]);
+ const day=s&&s.time?T("Следующий урок: ","Keyingi dars: ")+'<b>'+esc(s.time)+'</b>'+(s.teach?" · "+esc(s.teach):""):'';
+ const books=window.BOOKS?BOOKS.filter(b=>b.ch.length).length:0,rp=userPool().length;
  $("app").innerHTML='<div class="hd"><span class="brand">'+brand()+'</span>'+langBtn()+'</div>'+
- '<div style="margin-top:34px"><p class="ey">'+date+'</p><h1>'+hi+(nm?',<br><em>'+esc(nm)+'</em>':'')+'</h1></div>'+
- '<div class="stl" style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line)"><div><b>'+P.streak+'</b><span>'+T("дней подряд","kun ketma-ket")+'</span></div><div><b>'+P.xp+'</b><span>'+T("очков XP","XP ball")+'</span></div><div><b>'+esc((P.reg&&P.reg.lvl)||lv.l)+'</b><span>'+T("ваш уровень","darajangiz")+'</span></div></div>'+
- '<h2>'+T("Сегодня","Bugun")+'</h2><div class="td"><small>'+step.k+'</small><b>'+step.t+'</b><p>'+step.p+'</p><button class="btn" onclick="'+step.go+'">'+step.b+'</button></div>'+
- (SHOW_NEWS?newsBlock():"")+
- '<h2>'+T("Ещё","Yana")+'</h2>'+
- cabCard()+
- '<button class="card" onclick="league()"><span><b>'+T("Лига недели","Hafta ligasi")+(LG&&LG.me.rank&&LG.me.rank<=3?' <i class="bdg">'+ROM[LG.me.rank-1]+'</i>':'')+'</b><p>'+lgLine()+'</p></span></button>'+
- (LC?'<button class="card" onclick="setup()"><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>':'<button class="card" onclick="books()"><span><b>'+T("Книги","Kitoblar")+'</b><p>'+T("Истории A1–A2 с переводом слов","A1–A2 hikoyalar, tarjimasi bilan")+'</p></span></button>')+
- '<button class="card" onclick="vocab()"><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Наборы: глаголы, существительные…","Toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
- (OFF?'<p class="off-n">'+T("Упражнения из встроенной базы: таблица сейчас недоступна.","Mashqlar ichki bazadan: jadval hozir ochilmadi.")+'</p>':'')+nav();
+ '<h1 class="hi">'+hi+(nm?', '+esc(nm):'')+'</h1><p class="nxl">'+(day||T("Каждый день по 15 минут, и английский пойдёт.","Har kuni 15 daqiqa, va ingliz tili oʻz-oʻzidan ketadi."))+'</p>'+
+ '<div class="pl"><div class="r"><h3>'+T("План на сегодня","Bugungi reja")+'</h3><span>'+n+T(" из 3"," / 3")+'</span></div><div class="pb"><i style="width:'+Math.round(n/3*100)+'%"></i></div>'+
+ st.map(q=>'<button class="pst'+(x[q[0]]?" dn":"")+'" onclick="'+q[3]+'"><span class="ck">'+(x[q[0]]?I("check"):"")+'</span><span>'+q[1]+'<small>'+q[2]+'</small></span><span class="gr">'+I("right")+'</span></button>').join("")+
+ (nx?'<button class="btn" onclick="'+nx[3]+'">'+(n?T("Продолжить: ","Davom etish: ")+nx[4]:T("Начать","Boshlash"))+'</button>':'<p class="ok">'+T("Всё на сегодня сделано. Отлично! Завтра будет новый план.","Bugungi reja bajarildi. Ajoyib! Ertaga yangi reja.")+'</p>')+'</div>'+
+ '<div class="tl"><button class="a" onclick="hap(\'tap\');books()">'+I("book")+'<span>'+T("Книги","Kitoblar")+'<small>'+(books?T(books+" историй A1–A2",books+" ta hikoya A1–A2"):T("Истории A1–A2","A1–A2 hikoyalar"))+'</small></span></button>'+
+ '<button class="b" onclick="hap(\'tap\');vocab()">'+I("cards")+'<span>'+T("Слова","Soʻzlar")+'<small>'+(rp?T(rp+" в моём словаре","lugʻatimda "+rp+" ta"):T("Наборы по темам","Mavzular boʻyicha"))+'</small></span></button>'+
+ '<button class="c" onclick="hap(\'tap\');setup()">'+I("wo")+'<span>'+T("Предложения","Gaplar")+'<small>'+T("Порядок слов","Soʻz tartibi")+'</small></span></button>'+
+ (s?'<button class="d" onclick="hap(\'tap\');myLessons()">'+I("cal")+'<span>'+T("Мои уроки","Darslarim")+'<small>'+(s.to?T("Осталось уроков: "+s.left,"Qolgan darslar: "+s.left):T("Посещаемость","Davomat"))+'</small></span></button>'
+   :'<button class="d" onclick="hap(\'tap\');sc(0)">'+I("chat")+'<span>'+T("Разговорный клуб","Suhbat klubi")+'<small>'+T("Живая практика","Jonli amaliyot")+'</small></span></button>')+'</div>'+
+ (P.teacher?'<button class="mrow" onclick="tGroups()">'+T("Мои группы","Guruhlarim")+'<span>'+T("Отметить посещаемость","Davomatni belgilash")+' →</span></button>':'')+
+ '<button class="mrow" onclick="league()">'+T("Лига недели","Hafta ligasi")+(LG&&LG.me.rank&&LG.me.rank<=3?' <i class="bdg">'+ROM[LG.me.rank-1]+'</i>':'')+'<span>'+(LG&&LG.me.rank?T('<b>'+LG.me.rank+' место</b> · ','<b>'+LG.me.rank+'-oʻrin</b> · '):'')+T("серия ","seriya ")+P.streak+T(" дн."," kun")+' →</span></button>'+
+ (SHOW_NEWS?newsBlock():"")+nav();
 }
 /* ===== Лига недели, награды за XP, Speaking club, опрос, «Приведи друга» (сервер: apps-script/league.gs) ===== */
 const BOT_LINK="https://t.me/orientenglish_bot";
@@ -595,11 +691,13 @@ function tLogout(){P.verified="";P.teacher=0;P.role="";saveP();cloudSet("verifie
 /* Практика: все упражнения в одном месте */
 function practice(){
  tab="practice";$("ov").innerHTML="";
- $("app").innerHTML='<p class="ey" style="margin-top:22px">'+T("Упражнения","Mashqlar")+'</p><h1>'+T("Практика","Mashq")+'</h1>'+
- '<div style="margin-top:26px"><button class="card" onclick="setup()"><span class="ic">I</span><span><b>Word Order</b><p>'+T("Соберите предложение из слов","Soʻzlardan gap tuzing")+'</p></span></button>'+
- '<button class="card" onclick="vocab()"><span class="ic">II</span><span><b>'+T("Учить слова","Soʻz yodlash")+'</b><p>'+T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…")+'</p></span></button>'+
- '<button class="card" onclick="words()"><span class="ic">III</span><span><b>'+T("Мои слова","Mening soʻzlarim")+'</b><p>'+T("Слова из книг и свои собственные","Kitoblardagi va oʻzingiz qoʻshgan soʻzlar")+'</p></span></button>'+
- '<button class="card" onclick="sc(0)"><span class="ic">IV</span><span><b>Speaking club</b><p>'+T("Запись на разговорный клуб","Suhbat klubiga yozilish")+'</p></span></button></div>'+nav();
+ const c=(go,ic,t,d)=>'<button class="card" onclick="hap(\'tap\');'+go+'"><span class="ic">'+I(ic)+'</span><span><b>'+t+'</b><p>'+d+'</p></span></button>';
+ $("app").innerHTML='<p class="ey" style="margin-top:22px">'+T("Выберите, что делать","Nima qilishni tanlang")+'</p><h1>'+T("Упражнения","Mashqlar")+'</h1>'+
+ '<div class="pr" style="margin-top:20px">'+
+ c("setup()","wo",T("Собрать предложение","Gap tuzish"),T("Порядок слов в английском","Ingliz tilida soʻz tartibi"))+
+ c("vocab()","cards",T("Новые слова","Yangi soʻzlar"),T("Готовые наборы: глаголы, существительные…","Tayyor toʻplamlar: feʼllar, otlar…"))+
+ c("words()","rep",T("Мои слова","Mening soʻzlarim"),T("Слова из книг и свои: повторить","Kitoblardagi va oʻz soʻzlaringiz: takrorlash"))+
+ c("sc(0)","chat",T("Разговорный клуб","Suhbat klubi"),T("Живая практика с преподавателем","Oʻqituvchi bilan jonli amaliyot"))+'</div>'+nav();
 }
 function profile(){
  const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=((P.reg&&P.reg.name)||((U.first_name||"?")+" "+(U.last_name||""))).trim(),lv=xpLv(P.xp);
@@ -619,18 +717,23 @@ function profile(){
  '<button class="li" onclick="P.role=\'\';saveP();welcome()"><span class="ic2">'+I("door")+'</span>'+T("Экран выбора","Bosh ekran")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button></div>'+nav();
 }
 const chips=(k,opts)=>'<div class="chips">'+opts.map(o=>'<button class="chip '+(F[k]==o[0]?"on":"")+'" onclick="F.'+k+'=\''+o[0]+'\';setup()">'+o[1]+'</button>').join("")+'</div>';
-function setup(){
- const tn=[["all",T("Все","Hammasi")]].concat(Object.keys(TN).map(k=>[k,TN[k].n]));
- $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">Word Order</h1></div><h2 style="margin-top:0">'+T("Время","Zamon")+'</h2>'+chips("tense",tn)+
- '<h2>'+T("Тип предложения","Gap turi")+'</h2>'+chips("type",[["all",T("Все","Hammasi")]].concat(Object.entries(TYPES).map(e=>[e[0],typL(e[1])])))+'<h2>'+T("Сложность","Qiyinlik")+'</h2>'+chips("level",[["all",T("Все","Hammasi")],[1,T("Лёгкий","Oson")],[2,T("Средний","Oʻrtacha")],[3,T("Сложный","Qiyin")]])+
- '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="start()">'+T("Начать","Boshlash")+'</button></div></div>';
+let SETF=0; /* 1 — показать фильтры «Выбрать тему самому» */
+function setup(all){
+ if(all!==undefined)SETF=all;
+ const tn=[["all",T("Все","Hammasi")]].concat(Object.keys(TN).map(k=>[k,TN[k].n])),lv=(P.reg&&P.reg.lvl)||"";
+ $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button></div><p class="ey">'+T("Собрать предложение","Gap tuzish")+' · Word Order</p><h1 style="margin-top:0">'+T("Порядок слов","Soʻz tartibi")+'</h1>'+
+ '<p class="wod">'+T("Вы видите фразу по-русски и собираете её по-английски из готовых слов. 10 предложений, около 5 минут.","Ruscha gapni koʻrasiz va uni tayyor soʻzlardan inglizcha tuzasiz. 10 ta gap, taxminan 5 daqiqa.")+'</p>'+
+ (SETF?'<h2>'+T("Время","Zamon")+'</h2>'+chips("tense",tn)+'<h2>'+T("Тип предложения","Gap turi")+'</h2>'+chips("type",[["all",T("Все","Hammasi")]].concat(Object.entries(TYPES).map(e=>[e[0],typL(e[1])])))+'<h2>'+T("Сложность","Qiyinlik")+'</h2>'+chips("level",[["all",T("Все","Hammasi")],[1,T("Лёгкий","Oson")],[2,T("Средний","Oʻrtacha")],[3,T("Сложный","Qiyin")]])
+  :'<div class="hint">'+I("info")+'<span>'+(lv?T("Подобрано под ваш уровень <b>"+esc(lv)+"</b>.","<b>"+esc(lv)+"</b> darajangizga moslangan."):T("Подобраны предложения всех тем.","Barcha mavzulardagi gaplar."))+" "+T("Можно сразу начинать.","Darhol boshlashingiz mumkin.")+'</span></div>'+
+   '<button class="btn sec" onclick="setup(1)">'+T("Выбрать тему самому","Mavzuni oʻzim tanlayman")+'</button>')+
+ '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="'+(SETF?'start()':'planSent()')+'">'+T("Начать","Boshlash")+'</button></div></div>';
  $("ov").innerHTML="";
 }
 function sh(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function start(){
+function start(n){
  let q=DB.filter(x=>(F.tense=="all"||x.tense==F.tense)&&(F.type=="all"||x.type==F.type)&&(F.level=="all"||x.lvl==F.level));
  if(!q.length){alert(T("Нет предложений под этот выбор","Bu tanlov boʻyicha gaplar yoʻq"));return}
- G={list:sh(q).slice(0,10),i:0,score:0,bad:[]};q_();
+ G={list:sh(q).slice(0,n||10),i:0,score:0,bad:[]};q_();
 }
 function q_(){const it=G.list[G.i];G.cards=sh(it.s.map((x,i)=>({id:i,w:x[1]})));G.placed=it.s.map(()=>null);G.chk=false;game()}
 function game(){
@@ -640,7 +743,7 @@ function game(){
   return '<div class="slot'+(w?" full":"")+st+'" onclick="rm('+k+')">'+(w?esc(w):'<small>'+esc(roleL(x[0]))+'</small>')+'</div>'}).join("");
  const pool=G.cards.filter(c=>!G.placed.includes(c.id)).map(c=>'<button class="chip" onclick="put('+c.id+')">'+esc(c.w)+'</button>').join("");
  $("app").innerHTML='<div class="top"><button class="x" onclick="if(confirm(T(\'Выйти? Прогресс этой сессии не сохранится.\',\'Chiqasizmi? Bu mashgʻulot natijasi saqlanmaydi.\')))view()" aria-label="Закрыть">'+I("x")+'</button><div class="bar"><i style="width:'+(G.i/G.list.length*100)+'%"></i></div></div>'+
- '<p>'+(TN[it.tense]?TN[it.tense].n:it.tense)+' · '+(TYPES[it.type]?typL(TYPES[it.type]):it.type)+'</p><div class="ru">'+esc(it.ru)+'</div><p>'+T("Собери предложение по-английски","Gapni inglizcha tuzing")+'</p><div class="slots">'+sl+'</div><div class="pool">'+pool+'</div>'+
+ '<p>'+(TN[it.tense]?TN[it.tense].n:it.tense)+' · '+(TYPES[it.type]?typL(TYPES[it.type]):it.type)+'</p><div class="ru">'+esc(it.ru)+'</div><p>'+T("Соберите предложение по-английски","Gapni inglizcha tuzing")+'</p><div class="slots">'+sl+'</div><div class="pool">'+pool+'</div>'+
  (G.chk?'':'<div class="foot"><div class="inner"><button class="btn" '+(full?"":"disabled")+' onclick="check()">'+T("Проверить","Tekshirish")+'</button></div></div>');
 }
 function put(id){if(G.chk)return;const e=G.placed.indexOf(null);if(e>-1){G.placed[e]=id;game()}}
@@ -657,7 +760,7 @@ function check(){
 }
 function nx(){$("ov").innerHTML="";if(G.i<G.list.length-1){G.i++;q_()}else done()}
 function done(){
- const n=G.list.length,pc=Math.round(G.score/n*100);
+ if(!G.v)dpMark("s");const n=G.list.length,pc=Math.round(G.score/n*100);
  $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>'+T("Сессия завершена","Mashgʻulot tugadi")+'</p><div class="big">'+G.score+'/'+n+'</div><h2>'+(pc>=90?T("Отлично","Aʼlo"):pc>=60?T("Хороший результат","Yaxshi natija"):T("Продолжайте тренироваться","Mashq qilishda davom eting"))+'</h2><p>+'+(G.score*10)+' XP</p></div>'+
  (G.bad.length?'<h2>'+T("Работа над ошибками","Xatolar ustida ishlash")+'</h2>'+G.bad.map(x=>'<div class="stat" style="margin-bottom:8px"><b style="font-size:16px">'+esc(x.s.map(y=>y[1]).join(" "))+'</b><p>'+esc(x.ru)+'</p></div>').join(""):'')+
  '<div style="height:150px"></div><div class="foot"><div class="inner"><button class="btn" onclick="G.v?wgo(\'wo\'):start()">'+T("Ещё раз","Yana bir bor")+'</button><div style="height:8px"></div><button class="btn sec" onclick="view()">'+T("На главную","Asosiy sahifaga")+'</button></div></div>';
@@ -726,12 +829,12 @@ function fb(ok,ans){
 }
 function wnext(){$("ov").innerHTML="";if(WT.i<WT.l.length-1){WT.i++;({fc:fr,mc:mq,wr:wq})[WT.m]()}else wend()}
 function wend(ex){
- $("ov").innerHTML="";
- $("app").innerHTML='<div class="c" style="margin-top:12vh"><p>Тренировка завершена</p><div class="big">'+(WT.m=="mt"?"✓":WT.sc+"/"+WT.l.length)+'</div><p>'+(ex||"")+'</p></div><div class="foot"><div class="inner"><button class="btn" onclick="wgo(\''+WT.m+'\')">Ещё раз</button><div style="height:8px"></div><button class="btn sec" onclick="wmodes()">Другой режим</button></div></div>';
+ $("ov").innerHTML="";dpMark("w");
+ $("app").innerHTML='<div class="c" style="margin-top:12vh"><p>'+T("Тренировка завершена","Mashq tugadi")+'</p><div class="big">'+(WT.m=="mt"?"✓":WT.sc+"/"+WT.l.length)+'</div><p>'+(ex||"")+'</p></div><div class="foot"><div class="inner"><button class="btn" onclick="'+(WT.plan?"tab='home';view()":"wgo('"+WT.m+"')")+'">'+(WT.plan?T("На главную","Asosiy sahifaga"):T("Ещё раз","Yana bir bor"))+'</button><div style="height:8px"></div><button class="btn sec" onclick="wmodes()">'+T("Другой режим","Boshqa usul")+'</button></div></div>';
 }
 function fr(){
  const i=WT.l[WT.i],x=W[i];$("ov").innerHTML="";
- $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<div class="fcard" onclick="WT.f=!WT.f;fr()">'+(WT.f?'<div class="big" style="font-size:30px;color:var(--t)">'+esc(x.t)+'</div>':'<div class="big" style="font-size:36px">'+esc(x.w)+'</div><button class="x" onclick="event.stopPropagation();say('+i+')" aria-label="Озвучить">'+I("vol")+'</button>')+'<p>'+(WT.f?"Перевод":"Нажми, чтобы перевернуть")+'</p></div><div class="foot"><div class="inner row" style="gap:10px"><button class="btn sec" onclick="fk(0)">Не знаю</button><button class="btn" onclick="fk(1)">Знаю</button></div></div>';
+ $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<div class="fcard" onclick="WT.f=!WT.f;fr()">'+(WT.f?'<div class="big" style="font-size:30px;color:var(--t)">'+esc(x.t)+'</div>':'<div class="big" style="font-size:36px">'+esc(x.w)+'</div><button class="x" onclick="event.stopPropagation();say('+i+')" aria-label="Озвучить">'+I("vol")+'</button>')+'<p>'+(WT.f?T("Перевод","Tarjima"):T("Нажмите, чтобы перевернуть","Aylantirish uchun bosing"))+'</p></div><div class="foot"><div class="inner row" style="gap:10px"><button class="btn sec" onclick="fk(0)">'+T("Не знаю","Bilmayman")+'</button><button class="btn" onclick="fk(1)">'+T("Знаю","Bilaman")+'</button></div></div>';
 }
 function fk(ok){wgrade(W[WT.l[WT.i]],ok,3);WT.f=0;wnext()}
 function mq(){
@@ -827,9 +930,9 @@ function read(b,c,i){
  rdStop();const B=bk(b),C=B.ch[c],n=C.p.length;i=Math.max(0,Math.min(i|0,n-1));
  RD={b,c,i,on:1,seen:RD.b==b&&RD.c==c&&RD.seen||[],tr:{},tok:RD.tok};BP.last={b,c,i};saveBP();$("ov").innerHTML="";tab="books";
  $("app").innerHTML='<div class="top"><button class="x" onclick="bookPage(\''+b+'\')" aria-label="Закрыть">'+I("x")+'</button><div class="bar"><i id="rbar" style="width:0"></i></div><button class="x" onclick="rfs()" aria-label="Размер текста"><span class="aa">Aa</span></button></div>'+
- '<p class="rk">'+esc(B.t)+' · '+T("глава","bob")+' '+(c+1)+' / '+B.ch.length+'</p><h2 class="rh">'+esc(C.t)+'</h2>'+
- '<div class="rd" id="rd" style="font-size:'+FS[BP.fs]+'px">'+C.p.map((p,k)=>'<div class="pg" id="pg'+k+'"><div class="pp">'+wrapW(p)+'</div><button class="ptr" onclick="ptr('+k+')">'+T("Перевод абзаца","Abzats tarjimasi")+'</button><div class="ptx" id="ptx'+k+'"></div></div>').join("")+'</div>'+
- '<p class="rhint">'+T("Нажмите на слово — перевод и произношение. Слова главы появятся после теста.","Soʻzni bosing — tarjima va talaffuz.")+'</p>'+
+ '<div class="hint rhint">'+I("info")+'<span>'+T("Нажмите на слово — покажем перевод и произношение.","Soʻzni bosing — tarjima va talaffuzni koʻrsatamiz.")+'</span></div><p class="rk">'+esc(B.t)+' · '+T("глава","bob")+' '+(c+1)+T(" из "," / ")+B.ch.length+'</p><h2 class="rh">'+esc(C.t)+'</h2>'+
+ '<div class="rd" id="rd" style="font-size:'+FS[BP.fs]+'px">'+C.p.map((p,k)=>'<div class="pg" id="pg'+k+'"><div class="pp">'+wrapW(p)+'</div><button class="ptr" onclick="ptr('+k+')">'+I("tr")+T("Перевести абзац","Abzatsni tarjima qilish")+'</button><div class="ptx" id="ptx'+k+'"></div></div>').join("")+'</div>'+
+ '<p class="lgn0">'+T("После теста покажем все слова, которые вы открывали.","Testdan keyin siz ochgan barcha soʻzlarni koʻrsatamiz.")+'</p>'+
  '<div class="foot"><div class="inner" style="display:flex;gap:10px">'+(canTTS()?'<button class="btn sec rpl" id="rpl" onclick="rplay()">'+I("vol")+'<span>'+T("Слушать","Tinglash")+'</span></button>':'')+'<button class="btn" onclick="quiz('+c+')">'+T("Пройти тест","Testni boshlash")+'</button></div></div>';
  const el=$("pg"+i);if(i&&el)el.scrollIntoView({block:"start"});else scrollTo(0,0);rbar();
 }
@@ -890,7 +993,7 @@ function qa(b,j){
 function seenAdd(){const d=new Date().toISOString().slice(0,10);(RD.seen||[]).forEach(x=>{if(x.t&&!W.some(y=>!isSet(y)&&y.w.toLowerCase()==x.w))W.push({w:x.w,t:x.t,box:0,c:0,x:0,added:d,ctx:x.ctx||"",d:x.d||""})});saveW();hap("ok");const b=$("swa");if(b){b.textContent="✓ "+T("Добавлено в словарь","Lugʻatga qoʻshildi");b.disabled=true}}
 function qend(){
  const B=bk(RD.b),n=B.ch[QZ.c].q.length,d=BP.done[B.id]=BP.done[B.id]||[],first=!d.includes(QZ.c),xp=first?QZ.s*5:0;
- if(first)d.push(QZ.c);P.xp+=xp;tick();saveP();
+ if(first)d.push(QZ.c);P.xp+=xp;tick();dpMark("r");saveP();
  BP.last={b:B.id,c:Math.min(QZ.c+1,B.ch.length-1),i:0};saveBP();const nx=QZ.c+1<B.ch.length;
  $("app").innerHTML='<div class="c" style="margin-top:8vh"><p>Глава пройдена</p><div class="big">'+QZ.s+'/'+n+'</div><p>'+(first?"+"+xp+" XP":"Повтор: XP начисляется только за первое прохождение")+'</p></div><div class="foot"><div class="inner">'+(nx?'<button class="btn" onclick="read(\''+B.id+'\','+(QZ.c+1)+',0)">Следующая глава</button><div style="height:8px"></div>':'')+'<button class="btn sec" onclick="bookPage(\''+B.id+'\')">К книге</button></div></div>';
  const sw=(RD.seen||[]).filter(x=>x.t);if(sw.length)$("app").querySelector(".c").insertAdjacentHTML("afterend",'<div class="sw"><h2>'+T("Слова, которые вы открывали","Siz ochgan soʻzlar")+'</h2>'+sw.map(x=>'<div class="wr"><span><b>'+esc(x.w)+'</b><p>'+esc(x.t)+'</p></span></div>').join("")+'<button class="btn sec" id="swa" onclick="seenAdd()"'+(sw.every(x=>W.some(y=>!isSet(y)&&y.w.toLowerCase()==x.w))?' disabled>✓ '+T("Все уже в словаре","Hammasi lugʻatda"):'>＋ '+T("Добавить все в словарь","Hammasini lugʻatga"))+'</button></div>');
