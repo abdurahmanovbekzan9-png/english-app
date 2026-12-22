@@ -173,7 +173,7 @@ function isStudentOrTeacher_(uid) {
   if (!sh || sh.getLastRow() < 2) return false;
   var data = sh.getDataRange().getValues(), col = data[0].map(String).indexOf("Telegram ID");
   if (col < 0) return false;
-  for (var r = 1; r < data.length; r++) if (String(data[r][col]) == uid) return true;
+  for (var r = 1; r < data.length; r++) if (String(data[r][col]) == uid && !accessClosed_(data[0], data[r])) return true;   // accessClosed_ — в students.gs
   return false;
 }
 
