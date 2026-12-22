@@ -356,6 +356,38 @@ p{line-height:1.5}
 .lgn0{font-size:14px}
 .lgr .rk{width:auto;min-width:26px;flex:none}
 .wl h1 em{font-style:normal}
+/* Стиль Б: профиль, лига, занятия, вход, слова (22.12) */
+.pf{padding-top:6px}.av2{width:64px;height:64px;border:0;background:var(--t4);color:var(--t4i);font-family:Inter,sans-serif;font-weight:700;font-size:26px;margin:4px 0 12px}
+.pf>p{font-size:15px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 0}
+.sg div{border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.sg svg.i{grid-row:span 2;width:24px;height:24px}.sg b{font-size:22px;font-weight:700;line-height:1.1}.sg span{font-size:13px;color:var(--s)}
+.sg .a{background:var(--t1)}.sg .a svg{color:var(--t1i)}.sg .b{background:var(--t2)}.sg .b svg{color:var(--t2i)}.sg .c{background:var(--t3)}.sg .c svg{color:var(--t3i)}.sg .d{background:var(--t4)}.sg .d svg{color:var(--t4i)}
+.lvc{background:var(--card);border:0;border-radius:16px;padding:16px;margin:12px 0 0}
+.lvc .row b{font-family:Inter,sans-serif;font-size:18px;font-weight:600}.lvc .row span,.lvc small{font-size:13px}
+.ls{border:0;background:var(--card);border-radius:16px;padding:0 14px}
+.li{font-size:16px;padding:14px 0;gap:12px}.ls .li:last-child{border-bottom:0}
+.li .ic2{display:flex;width:36px;height:36px;border-radius:10px;background:var(--bg);color:var(--au);align-items:center;justify-content:center;flex:none}
+.li .ic2 svg{display:block;width:20px;height:20px}.li svg.chev{display:none}.li em{font-size:14px}
+html.dk .li .ic2{background:var(--soft)}
+.lgt{border:0;background:var(--card);border-radius:16px;padding:0 14px}.lgt .lgr:last-child{border-bottom:0}
+.lgr b{font-size:16px}.lgr>span:last-child{font-size:14px}.lgr .rk{font-family:Inter,sans-serif;font-size:15px;font-weight:600}
+.lgr.me{background:none}.bdg{font-family:Inter,sans-serif}
+.stl{background:var(--card);border-radius:16px;padding:14px!important;border:0!important}.stl b{font-family:Inter,sans-serif;font-weight:700;font-size:26px}.stl span{font-size:12.5px}
+.scr{background:var(--card);border:0;border-radius:16px;padding:14px;margin:0 0 10px}.scr small{letter-spacing:0;text-transform:none;font-size:13px;font-weight:600}.scr b{font-family:Inter,sans-serif;font-size:17px;font-weight:600}
+.rfl{background:var(--card);border:0;border-radius:14px;padding:14px}
+.wl .ey{letter-spacing:.04em;text-transform:none;font-size:14px}
+.wl h1{font-weight:700;font-size:42px;line-height:1.05}
+.gt{background:var(--okbg);border:0;border-radius:18px;padding:16px;gap:14px}
+.gt .sh{border:0;background:var(--bg)}.gt small{letter-spacing:0;text-transform:none;font-size:13px;font-weight:600}
+.wl .stats div{border-left:0;background:var(--card);border-radius:16px;padding:14px!important}.wl .stats{gap:10px}.wl .stats div:first-child{padding-left:14px}
+.wl .stats b{font-family:Inter,sans-serif;font-weight:700;font-size:26px}
+.lgn .steps span{border:0;background:var(--t4);color:var(--t4i);font-weight:700}
+.lgn .msg{border-radius:14px}.wl .x{background:var(--card)!important;border:0!important}
+.fcard{border-radius:20px;background:var(--card);border:0}
+.stat.row{background:var(--card);border:0;border-radius:14px;padding:12px 14px}
+.chip.tile.done{opacity:.35}
+.c .big{font-family:Inter,sans-serif;font-weight:700}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
 <script>
@@ -778,22 +810,24 @@ function practice(){
  c("sc(0)","chat",T("Разговорный клуб","Suhbat klubi"),T("Живая практика с преподавателем","Oʻqituvchi bilan jonli amaliyot"))+'</div>'+nav();
 }
 function profile(){
- const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=((P.reg&&P.reg.name)||((U.first_name||"?")+" "+(U.last_name||""))).trim(),lv=xpLv(P.xp);
- $("app").innerHTML='<div class="pf"><div class="av2">'+esc((n||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n)+'</h1><p>'+(U.username?"@"+esc(U.username):"ID "+U.id)+'</p>'+
- '<div class="lvc"><div class="row"><b>'+T("Уровень","Daraja")+' '+lv.l+'</b><span>'+lv.cur+' / '+lv.need+' XP</span></div><div class="bar"><i style="width:'+Math.round(lv.cur/lv.need*100)+'%"></i></div><small>'+T("До уровня "+(lv.l+1)+": "+(lv.need-lv.cur)+" XP","Keyingi darajagacha: "+(lv.need-lv.cur)+" XP")+'</small></div></div>'+
- '<h2>'+T("Статистика","Statistika")+'</h2><div class="grid">'+
- '<div class="stat"><b>'+I("star")+P.xp+'</b><p>'+T("Очки XP","XP ball")+'</p></div><div class="stat"><b>'+I("flame")+P.streak+'</b><p>'+T("Серия дней","Kunlar seriyasi")+'</p></div><div class="stat"><b>'+I("check")+P.solved+'</b><p>'+T("Решено","Yechildi")+'</p></div><div class="stat"><b>'+I("test")+acc+'%</b><p>'+T("Точность","Aniqlik")+'</p></div></div>'+
+ const acc=P.solved?Math.round(P.correct/P.solved*100):0,n=((P.reg&&P.reg.name)||((U.first_name||"?")+" "+(U.last_name||""))).trim(),lv=xpLv(P.xp),r=P.reg||{};
+ const li=(go,ic,t,em)=>'<button class="li" onclick="hap(\'tap\');'+go+'"><span class="ic2">'+I(ic)+'</span>'+t+(em!==undefined?'<em>'+em+'</em>':'')+'</button>';
+ const sub=[r.lvl?T("Уровень ","Daraja ")+esc(r.lvl):"",r.goal?esc(goalL(r.goal)):"",CAB&&CAB.student?T("студент","oʻquvchi"):""].filter(Boolean).join(" · ");
+ $("app").innerHTML='<div class="pf"><div class="av2">'+esc((n||"?")[0].toUpperCase())+'</div><h1 style="margin:0">'+esc(n)+'</h1><p>'+(sub||T("Студент Orient English Express","Orient English Express oʻquvchisi"))+'</p></div>'+
+ '<div class="sg"><div class="a">'+I("star")+'<b>'+P.xp+'</b><span>'+T("очков","ball")+'</span></div><div class="b">'+I("flame")+'<b>'+P.streak+'</b><span>'+T("дней подряд","kun ketma-ket")+'</span></div><div class="c">'+I("check")+'<b>'+P.solved+'</b><span>'+T("предложений","gap")+'</span></div><div class="d">'+I("test")+'<b>'+acc+'%</b><span>'+T("верно","toʻgʻri")+'</span></div></div>'+
+ '<div class="lvc"><div class="row"><b>'+T("Ступень ","Bosqich ")+lv.l+'</b><span>'+lv.cur+' / '+lv.need+T(" очков"," ball")+'</span></div><div class="bar"><i style="width:'+Math.round(lv.cur/lv.need*100)+'%"></i></div><small>'+T("Ступень растёт за упражнения. До следующей: "+(lv.need-lv.cur)+" очков","Bosqich mashqlar bilan oʻsadi. Keyingisigacha: "+(lv.need-lv.cur)+" ball")+'</small></div>'+
  (isAdmin()?'<h2>'+T("Админ","Admin")+'</h2><div class="ls">'+admLi()+'</div>':'')+
+ (CAB&&CAB.student||P.teacher?'<h2>'+T("Моя учёба","Oʻqishim")+'</h2><div class="ls">'+
+  (CAB&&CAB.student?li("myLessons()","cal",T("Мои занятия","Darslarim"),CAB.student.to?T("осталось "+CAB.student.left,"qoldi "+CAB.student.left):undefined):'')+
+  (P.teacher?li("toTeacher()","cap",isAdmin()?T("Режим преподавателя","Oʻqituvchi rejimi"):T("Мои группы","Guruhlarim")):'')+'</div>':'')+
  '<h2>'+T("Сообщество","Hamjamiyat")+'</h2><div class="ls">'+
- (P.teacher?'<button class="li" onclick="toTeacher()"><span class="ic2">'+I("cap")+'</span>'+(isAdmin()?T("Режим преподавателя","Oʻqituvchi rejimi"):T("Мои группы","Guruhlarim"))+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>':'')+
- (CAB&&CAB.student?'<button class="li" onclick="myLessons()"><span class="ic2">'+I("check")+'</span>'+T("Мои занятия","Darslarim")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>':'')+
- '<button class="li" onclick="league()"><span class="ic2">'+I("star")+'</span>'+T("Лига недели","Hafta ligasi")+'<em>'+(LG&&LG.me.rank?T(LG.me.rank+" место",LG.me.rank+"-oʻrin"):"—")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
- '<button class="li" onclick="invite()"><span class="ic2">'+I("up")+'</span>'+T("Пригласить друга","Doʻstni taklif qilish")+'<em>'+(LG?LG.me.invited:"")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button></div>'+
+ li("league()","star",T("Лига недели","Hafta ligasi"),LG&&LG.me.rank?T(LG.me.rank+" место",LG.me.rank+"-oʻrin"):"—")+
+ li("invite()","up",T("Пригласить друга","Doʻstni taklif qilish"),LG?String(LG.me.invited):undefined)+'</div>'+
  '<h2>'+T("Настройки","Sozlamalar")+'</h2><div class="ls">'+
- '<button class="li" onclick="setLang(LANG==\'uz\'?\'ru\':\'uz\')"><span class="ic2">'+I("globe")+'</span>'+T("Язык","Til")+'<em>'+(LANG=="uz"?"Oʻzbekcha":"Русский")+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
- '<button class="li" onclick="reg()"><span class="ic2">'+I("pen")+'</span>'+T("Мой уровень и цель","Darajam va maqsadim")+'<em>'+esc((P.reg&&P.reg.lvl)||"—")+' · '+esc(goalL((P.reg&&P.reg.goal)||"—"))+'</em><svg class="i chev" viewBox="0 0 24 24">'+ICONS.chev+'</svg></button>'+
- (!P.verified?'<button class="li" onclick="studentLogin()"><span class="ic2">'+I("phone")+'</span>'+T("Вход по номеру (преподаватели)","Raqam orqali kirish (oʻqituvchilar)")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>':'')+
- '<button class="li" onclick="P.role=\'\';saveP();welcome()"><span class="ic2">'+I("door")+'</span>'+T("Экран выбора","Bosh ekran")+'<svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button></div>'+nav();
+ li("setLang(LANG==\'uz\'?\'ru\':\'uz\')","globe",T("Язык","Til"),LANG=="uz"?"Oʻzbekcha":"Русский")+
+ li("reg()","pen",T("Мой уровень и цель","Darajam va maqsadim"),esc(r.lvl||"—")+' · '+esc(goalL(r.goal||"—")))+
+ (!P.verified?li("studentLogin()","phone",T("Вход по номеру","Raqam orqali kirish")):'')+
+ (isAdmin()?li("P.role=\'\';saveP();welcome()","door",T("Экран выбора","Bosh ekran")):'')+'</div>'+nav();
 }
 const chips=(k,opts)=>'<div class="chips">'+opts.map(o=>'<button class="chip '+(F[k]==o[0]?"on":"")+'" onclick="F.'+k+'=\''+o[0]+'\';setup()">'+o[1]+'</button>').join("")+'</div>';
 let SETF=0; /* 1 — показать фильтры «Выбрать тему самому» */
@@ -880,24 +914,24 @@ async function autoTr(){
 function words(){
  $("ov").innerHTML="";
  $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+T("Мои слова","Mening soʻzlarim")+'</h1></div>'+
- '<div class="stat" style="margin-bottom:14px"><input class="in" id="nw" placeholder="Новое слово (по-английски или по-русски)" autocomplete="off" autocapitalize="none" oninput="clearTimeout(tt);tt=setTimeout(autoTr,600)"><input class="in" id="nt" placeholder="Перевод появится сам" autocomplete="off" oninput="this.dataset.m=1" onkeydown="if(event.key==\'Enter\')addW()"><p id="st" style="font-size:12px;min-height:16px;margin:0 0 8px"></p><button class="btn" onclick="addW()">Добавить</button></div>'+
- (userPool().length?'<button class="btn sec" style="margin-bottom:14px" onclick="BK=\'words()\';wmodes(userPool())">Тренировать ('+userPool().length+')</button>':'<p class="c">Добавьте первое слово выше</p>')+
+ '<div class="stat" style="margin-bottom:14px"><input class="in" id="nw" placeholder="'+T("Новое слово (по-английски или по-русски)","Yangi soʻz (inglizcha yoki ruscha)")+'" autocomplete="off" autocapitalize="none" oninput="clearTimeout(tt);tt=setTimeout(autoTr,600)"><input class="in" id="nt" placeholder="'+T("Перевод появится сам","Tarjima oʻzi chiqadi")+'" autocomplete="off" oninput="this.dataset.m=1" onkeydown="if(event.key==\'Enter\')addW()"><p id="st" style="font-size:12px;min-height:16px;margin:0 0 8px"></p><button class="btn" onclick="addW()">'+T("Добавить","Qoʻshish")+'</button></div>'+
+ (userPool().length?'<button class="btn sec" style="margin-bottom:14px" onclick="BK=\'words()\';wmodes(userPool())">'+T("Повторить слова","Soʻzlarni takrorlash")+' ('+userPool().length+')</button>':'<p class="c">'+T("Добавьте первое слово выше или откройте слово в книге","Birinchi soʻzni yuqorida qoʻshing yoki kitobda soʻzni oching")+'</p>')+
  W.map((x,i)=>isSet(x)?"":'<div class="stat row" style="margin-bottom:8px"><span><b style="font-size:17px">'+esc(x.w)+'</b><p>'+esc(x.t)+' · '+mast(x.box)+'</p>'+(x.d?'<p style="font-size:13px">'+esc(x.d)+'</p>':'')+(x.ctx?'<p style="font-size:13px;font-style:italic">“'+esc(x.ctx)+'”</p>':'')+'</span><span class="acts"><button class="x" onclick="say('+i+')" aria-label="Озвучить">'+I("vol")+'</button><button class="x" onclick="delW('+i+')" aria-label="Удалить">'+I("trash")+'</button></span></div>').join("");
 }
 function addW(){
- const w=$("nw").value.trim(),t=$("nt").value.trim();if(!w||!t){$("st").textContent="Введите слово и дождитесь перевода";return}
+ const w=$("nw").value.trim(),t=$("nt").value.trim();if(!w||!t){$("st").textContent=T("Введите слово и дождитесь перевода","Soʻzni kiriting va tarjimani kuting");return}
  if(!W.some(x=>x.w.toLowerCase()==w.toLowerCase()))W.unshift({w,t,box:0,c:0,x:0,added:new Date().toISOString().slice(0,10)});
  saveW();words();setTimeout(()=>$("nw").focus(),50);
 }
 function delW(i){W.splice(i,1);saveW();words()}
 function pickW(n){return PL.slice().sort((a,b)=>(W[a].box-W[b].box)||Math.random()-.5).slice(0,n)}
 function wmodes(p,v){
- if(p){PL=p;PLV=!!v}const n=PL.length,M=[["wo",I("wo"),"Составить предложение","Word Order с выбранными словами",1],["fc",I("cards"),"Карточки","Переворачивай и оценивай себя",1],["mc",I("test"),"Тест","Выбери правильный перевод",2],["wr",I("pen"),"Написание","Напиши слово по переводу",1],["mt",I("link"),"Подбор пар","Соедини слово и перевод",2]];
+ if(p){PL=p;PLV=!!v}const n=PL.length,M=[["fc",I("cards"),T("Карточки","Kartalar"),T("Самое простое: смотрите слово и отвечаете «Знаю» или «Не знаю»","Eng oson: soʻzni koʻrib «Bilaman» yoki «Bilmayman» deysiz"),1],["mc",I("test"),T("Тест","Test"),T("Выберите правильный перевод из 4","4 tadan toʻgʻri tarjimani tanlang"),2],["mt",I("link"),T("Подбор пар","Juftlarni topish"),T("Соедините слово и перевод","Soʻz va tarjimani ulang"),2],["wr",I("pen"),T("Написание","Yozish"),T("Напишите слово по-английски","Soʻzni inglizcha yozing"),1],["wo",I("wo"),T("Собрать предложение","Gap tuzish"),T("Предложения с этими словами","Shu soʻzlar bilan gaplar"),1]];
  $("ov").innerHTML="";
- $("app").innerHTML=tp(0)+'<h1 style="margin:0 0 14px">Как тренируем?</h1>'+M.filter(m=>m[0]!="wo"||PLV).map(m=>n>=m[4]?'<button class="card" onclick="wgo(\''+m[0]+'\')"><span class="ic">'+m[1]+'</span><span><b>'+m[2]+'</b><p>'+m[3]+'</p></span></button>':'<div class="card off"><span class="ic">'+m[1]+'</span><span><b>'+m[2]+'</b><p>Нужно минимум '+m[4]+' слова</p></span></div>').join("");
+ $("app").innerHTML=tp(0)+'<h1 style="margin:0 0 6px">'+T("Как учим слова?","Soʻzlarni qanday oʻrganamiz?")+'</h1><p class="wod">'+T("Если не знаете, с чего начать, выберите «Карточки».","Qayerdan boshlashni bilmasangiz, «Kartalar»ni tanlang.")+'</p><div class="pr">'+M.filter(m=>m[0]!="wo"||PLV).map(m=>n>=m[4]?'<button class="card" onclick="wgo(\''+m[0]+'\')"><span class="ic">'+m[1]+'</span><span><b>'+m[2]+'</b><p>'+m[3]+'</p></span></button>':'<div class="card off"><span class="ic">'+m[1]+'</span><span><b>'+m[2]+'</b><p>'+T("Нужно минимум "+m[4]+" слова","Kamida "+m[4]+" ta soʻz kerak")+'</p></span></div>').join("")+'</div>';
 }
 function wgo(m){
- if(m=="wo"){const l=PL.map(i=>{const x=W[i],t=SENT[x.added.slice(4)]&&SENT[x.added.slice(4)][x.w];return t&&{id:"v:"+x.w,tense:"Слово: "+x.w,type:"Word Order",lvl:1,ru:t.ru,s:t.s,wid:i}}).filter(Boolean);if(!l.length)return alert("Для этих слов пока нет предложений");G={list:sh(l),i:0,score:0,bad:[],v:1};return q_()}
+ if(m=="wo"){const l=PL.map(i=>{const x=W[i],t=SENT[x.added.slice(4)]&&SENT[x.added.slice(4)][x.w];return t&&{id:"v:"+x.w,tense:"Слово: "+x.w,type:"Word Order",lvl:1,ru:t.ru,s:t.s,wid:i}}).filter(Boolean);if(!l.length)return alert(T("Для этих слов пока нет предложений","Bu soʻzlar uchun hozircha gaplar yoʻq"));G={list:sh(l),i:0,score:0,bad:[],v:1};return q_()}
  if(m=="mt"){const l=pickW(Math.min(6,PL.length));WT={m,l,sc:0,t0:Date.now(),sel:null,done:0,tiles:sh(l.flatMap(i=>[{k:i,f:"w"},{k:i,f:"t"}]))};return mr()}
  WT={m,l:sh(pickW(10)),i:0,sc:0,f:0};({fc:fr,mc:mq,wr:wq})[m]();
 }
@@ -919,7 +953,7 @@ function fk(ok){wgrade(W[WT.l[WT.i]],ok,3);WT.f=0;wnext()}
 function mq(){
  const x=W[WT.l[WT.i]],d=Math.random()<.5,f=d?"w":"t",g=d?"t":"w";WT.chk=0;
  const o=sh([x[g]].concat(sh([...new Set(PL.map(i=>W[i]).concat(W.filter((y,i)=>!PL.includes(i))).filter(y=>y!==x&&y[g]!=x[g]).map(y=>y[g]))]).slice(0,3)));WT.ans=x[g];$("ov").innerHTML="";
- $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<p>Выбери '+(d?"перевод":"слово")+'</p><div class="ru" style="font-size:30px;margin:14px 0 20px">'+esc(x[f])+(d?' <button class="x" onclick="say('+WT.l[WT.i]+')" aria-label="Озвучить">'+I("vol")+'</button>':'')+'</div>'+o.map(v=>'<button class="chip" style="display:block;width:100%;margin-bottom:10px;text-align:left" data-v="'+esc(v)+'" onclick="mpick(this)">'+esc(v)+'</button>').join("");
+ $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<p>'+(d?T("Выберите перевод","Tarjimani tanlang"):T("Выберите слово","Soʻzni tanlang"))+'</p><div class="ru" style="font-size:30px;margin:14px 0 20px">'+esc(x[f])+(d?' <button class="x" onclick="say('+WT.l[WT.i]+')" aria-label="Озвучить">'+I("vol")+'</button>':'')+'</div>'+o.map(v=>'<button class="chip" style="display:block;width:100%;margin-bottom:10px;text-align:left" data-v="'+esc(v)+'" onclick="mpick(this)">'+esc(v)+'</button>').join("");
 }
 function mpick(b){
  if(WT.chk)return;WT.chk=1;const ok=b.dataset.v==WT.ans;
@@ -928,7 +962,7 @@ function mpick(b){
 }
 function wq(){
  const x=W[WT.l[WT.i]];WT.chk=0;$("ov").innerHTML="";
- $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<p>Переведи на английский</p><div class="ru" style="font-size:30px;margin:14px 0 20px">'+esc(x.t)+'</div><input class="in" id="wa" autocomplete="off" autocapitalize="none" placeholder="Напиши по-английски" onkeydown="if(event.key==\'Enter\')wcheck()"><div class="foot"><div class="inner"><button class="btn" onclick="wcheck()">Проверить</button></div></div>';
+ $("app").innerHTML=tp(WT.i/WT.l.length*100)+'<p>'+T("Переведите на английский","Inglizchaga tarjima qiling")+'</p><div class="ru" style="font-size:30px;margin:14px 0 20px">'+esc(x.t)+'</div><input class="in" id="wa" autocomplete="off" autocapitalize="none" placeholder="'+T("Напишите по-английски","Inglizcha yozing")+'" onkeydown="if(event.key==\'Enter\')wcheck()"><div class="foot"><div class="inner"><button class="btn" onclick="wcheck()">'+T("Проверить","Tekshirish")+'</button></div></div>';
  setTimeout(()=>$("wa")&&$("wa").focus(),50);
 }
 function wcheck(){
@@ -936,7 +970,7 @@ function wcheck(){
  const x=W[WT.l[WT.i]],ok=a==x.w.trim().toLowerCase();wgrade(x,ok,5);fb(ok,x.w);
 }
 function mr(){
- $("app").innerHTML=tp(WT.done/WT.l.length*100)+'<p>Соедини слово и перевод</p><div class="grid" style="margin-top:12px">'+WT.tiles.map((x,j)=>'<button class="chip tile'+(x.d?" done":"")+(WT.sel===j?" on":"")+(WT.bad&&WT.bad.includes(j)?" bad":"")+'" onclick="mtap('+j+')">'+esc(x.f=="w"?W[x.k].w:W[x.k].t)+'</button>').join("")+'</div>';
+ $("app").innerHTML=tp(WT.done/WT.l.length*100)+'<p>'+T("Соедините слово и перевод","Soʻz va tarjimani ulang")+'</p><div class="grid" style="margin-top:12px">'+WT.tiles.map((x,j)=>'<button class="chip tile'+(x.d?" done":"")+(WT.sel===j?" on":"")+(WT.bad&&WT.bad.includes(j)?" bad":"")+'" onclick="mtap('+j+')">'+esc(x.f=="w"?W[x.k].w:W[x.k].t)+'</button>').join("")+'</div>';
 }
 function mtap(j){
  if(WT.bad)return;const x=WT.tiles[j];if(x.d)return;
@@ -944,7 +978,7 @@ function mtap(j){
  if(WT.sel===j){WT.sel=null;return mr()}
  const y=WT.tiles[WT.sel];
  if(y.k==x.k&&y.f!=x.f){x.d=y.d=1;WT.sel=null;WT.done++;W[x.k].c++;W[x.k].box++;P.xp+=3;
-  if(WT.done==WT.l.length){tick();saveP();saveW();return wend("Время: "+Math.round((Date.now()-WT.t0)/1000)+" с")}mr()}
+  if(WT.done==WT.l.length){tick();saveP();saveW();return wend(T("Время: ","Vaqt: ")+Math.round((Date.now()-WT.t0)/1000)+T(" с"," s"))}mr()}
  else{WT.bad=[WT.sel,j];WT.sel=null;mr();setTimeout(()=>{WT.bad=null;mr()},500)}
 }
 const VOCAB=[{"id": "verbs", "n": "Глаголы", "i": "🏃", "w": "be:быть;have:иметь;do:делать;go:идти;come:приходить;get:получать;give:давать;take:брать;make:создавать;know:знать;think:думать;want:хотеть;need:нуждаться;like:нравиться;love:любить;see:видеть;look:смотреть;hear:слышать;listen:слушать;say:сказать;speak:говорить;tell:рассказывать;ask:спрашивать;answer:отвечать;work:работать;study:учиться;read:читать;write:писать;learn:учить;teach:преподавать;play:играть;eat:есть;drink:пить;sleep:спать;live:жить;buy:покупать;sell:продавать;open:открывать;close:закрывать;help:помогать;try:пытаться;start:начинать;finish:заканчивать;wait:ждать;call:звонить;run:бежать;walk:ходить пешком;travel:путешествовать;remember:помнить;forget:забывать"}, {"id": "nouns", "n": "Существительные", "i": "📦", "w": "time:время;year:год;day:день;week:неделя;man:мужчина;woman:женщина;child:ребёнок;friend:друг;family:семья;mother:мама;father:папа;brother:брат;sister:сестра;house:дом;room:комната;school:школа;teacher:учитель;student:студент;job:работа;city:город;country:страна;street:улица;car:машина;book:книга;phone:телефон;water:вода;food:еда;money:деньги;name:имя;word:слово;question:вопрос;problem:проблема;idea:идея;life:жизнь;world:мир;hand:рука;eye:глаз;head:голова;door:дверь;table:стол;window:окно;morning:утро;night:ночь;weather:погода;shop:магазин;doctor:врач;music:музыка;film:фильм;dinner:ужин;holiday:праздник"}, {"id": "adj", "n": "Прилагательные", "i": "🎨", "w": "good:хороший;bad:плохой;big:большой;small:маленький;new:новый;old:старый;young:молодой;happy:счастливый;sad:грустный;tired:уставший;busy:занятой;free:свободный;easy:лёгкий;difficult:трудный;important:важный;interesting:интересный;boring:скучный;beautiful:красивый;ugly:некрасивый;hot:горячий;cold:холодный;warm:тёплый;long:длинный;short:короткий;fast:быстрый;slow:медленный;strong:сильный;weak:слабый;rich:богатый;poor:бедный;clean:чистый;dirty:грязный;cheap:дешёвый;expensive:дорогой;early:ранний;late:поздний;ready:готовый;sure:уверенный;kind:добрый;funny:смешной;angry:злой;hungry:голодный;thirsty:жаждущий;full:полный;empty:пустой;careful:осторожный;famous:известный;different:разный;same:одинаковый;lazy:ленивый"}, {"id": "other", "n": "Наречия и предлоги", "i": "🧭", "w": "always:всегда;usually:обычно;often:часто;sometimes:иногда;never:никогда;now:сейчас;today:сегодня;tomorrow:завтра;yesterday:вчера;already:уже;yet:ещё;very:очень;too:слишком;also:также;again:снова;here:здесь;there:там;together:вместе;maybe:возможно;really:действительно;in:в;on:на;at:у, в;with:с;without:без;for:для;from:из, от;about:о;after:после;before:перед, до"}].map(S=>({...S,l:S.w.split(';').map(x=>x.split(':'))}));
@@ -953,12 +987,20 @@ function ensure(S,k){const w=S.l[k][0];let i=wi(S.id,w);if(i<0){W.push({w,t:S.l[
 const vb=(S,k)=>{const i=wi(S.id,S.l[k][0]);return i>=0?W[i].box:-1};
 function vocab(){
  $("ov").innerHTML="";
- $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+T("Учить слова","Soʻz yodlash")+'</h1></div><p style="margin-bottom:14px">Выберите набор, отметьте слова и тренируйтесь</p>'+VOCAB.map(S=>{const kn=S.l.filter((x,k)=>vb(S,k)>=3).length;return '<button class="card" onclick="vset(\''+S.id+'\')"><span><b>'+S.n+'</b><p>Выучено '+kn+' из '+S.l.length+'</p></span></button>'}).join("");
+ $("app").innerHTML='<div class="top"><button class="x" onclick="view()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+T("Учить слова","Soʻz yodlash")+'</h1></div><p class="wod">'+T("Выберите тему. Начните с кнопки «10 новых слов».","Mavzuni tanlang. «10 ta yangi soʻz» tugmasidan boshlang.")+'</p><div class="pr">'+VOCAB.map(S=>{const kn=S.l.filter((x,k)=>vb(S,k)>=3).length;return '<button class="card" onclick="vset(\''+S.id+'\')"><span class="ic">'+I("cards")+'</span><span><b>'+vsn(S)+'</b><p>'+T("Выучено "+kn+" из "+S.l.length,S.l.length+" tadan "+kn+" ta oʻrganildi")+'</p></span></button>'}).join("")+'</div>';
 }
+const vsn=S=>T(S.n,{verbs:"Feʼllar",nouns:"Otlar",adj:"Sifatlar",other:"Ravishlar va predloglar"}[S.id]);
 function vset(id){
- if(id){VS=id;SEL=[]}const S=VOCAB.find(x=>x.id==VS);BK="vset()";$("ov").innerHTML="";
- $("app").innerHTML='<div class="top"><button class="x" onclick="vocab()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+S.n+'</h1></div><div class="chips" style="margin-bottom:14px"><button class="chip" onclick="vsel(10)">10 новых</button><button class="chip" onclick="vsel(99)">Все</button><button class="chip" onclick="SEL=[];vset()">Сбросить</button></div><div class="chips">'+S.l.map((x,k)=>'<button class="chip'+(SEL.includes(k)?" on":"")+'" onclick="vtg('+k+')" style="text-align:left"><b>'+esc(x[0])+'</b><br><small style="color:var(--s)">'+esc(x[1])+(vb(S,k)>=3?" ✓":"")+'</small></button>').join("")+'</div><div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" '+(SEL.length?"":"disabled")+' onclick="vgo()">Начать ('+SEL.length+')</button></div></div>';
+ if(id){VS=id;SEL=[]}const S=VOCAB.find(x=>x.id==VS),kn=S.l.filter((x,k)=>vb(S,k)>=3).length;BK="vset()";$("ov").innerHTML="";
+ $("app").innerHTML='<div class="top"><button class="x" onclick="vocab()" aria-label="Закрыть">'+I("x")+'</button><h1 style="margin:0">'+vsn(S)+'</h1></div>'+
+ '<p class="wod">'+T("Выучено "+kn+" из "+S.l.length+". Слово считается выученным, если вы 3 раза ответили верно.",S.l.length+" tadan "+kn+" ta oʻrganildi. 3 marta toʻgʻri javob bersangiz, soʻz oʻrganilgan hisoblanadi.")+'</p>'+
+ '<button class="btn" onclick="vquick()">'+T("Учить 10 новых слов","10 ta yangi soʻzni oʻrganish")+'</button>'+
+ '<h2>'+T("Или отметьте слова сами","Yoki soʻzlarni oʻzingiz belgilang")+'</h2><div class="chips" style="margin-bottom:10px"><button class="chip" onclick="vsel(99)">'+T("Отметить все","Hammasini belgilash")+'</button><button class="chip" onclick="SEL=[];vset()">'+T("Снять отметки","Belgilarni olib tashlash")+'</button></div><div class="chips">'+S.l.map((x,k)=>'<button class="chip'+(SEL.includes(k)?" on":"")+'" onclick="vtg('+k+')" style="text-align:left"><b>'+esc(x[0])+'</b><br><small style="color:var(--s)">'+esc(x[1])+(vb(S,k)>=3?" ✓":"")+'</small></button>').join("")+'</div><div style="height:90px"></div>'+
+ (SEL.length?'<div class="foot"><div class="inner"><button class="btn" onclick="vgo()">'+T("Учить отмеченные ("+SEL.length+")","Belgilanganlarni oʻrganish ("+SEL.length+")")+'</button></div></div>':'');
 }
+/* «Учить 10 новых слов»: 10 самых новых слов набора, сразу карточки */
+function vquick(){hap("tap");const S=VOCAB.find(x=>x.id==VS),ks=S.l.map((x,k)=>k).sort((a,b)=>vb(S,a)-vb(S,b)||Math.random()-.5).slice(0,10);
+ BK="vset()";PL=ks.map(k=>ensure(S,k));PLV=1;WT={m:"fc",l:sh(PL.slice()),i:0,sc:0,f:0};fr()}
 function vtg(k){const y=scrollY,i=SEL.indexOf(k);i<0?SEL.push(k):SEL.splice(i,1);vset();scrollTo(0,y)}
 function vsel(n){const S=VOCAB.find(x=>x.id==VS);SEL=S.l.map((x,k)=>k).sort((a,b)=>vb(S,a)-vb(S,b)||Math.random()-.5).slice(0,n);vset()}
 function vgo(){const S=VOCAB.find(x=>x.id==VS);BK="vset()";wmodes(SEL.map(k=>ensure(S,k)),1)}
