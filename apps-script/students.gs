@@ -15,8 +15,8 @@
  * 5. Новое развёртывание.
  *
  * Бывшие ученики (статус «Бывший» на листе «Студенты») тоже входят: доступ к боту у них остаётся.
- * Автообновление (syncStudents в cabinet.gs) никого не удаляет. Закрыть доступ можно только вручную:
- * удалить строку ученика из листа (если он ещё учится по amoCRM, строка вернётся при следующем обновлении).
+ * Автообновление (syncStudents в cabinet.gs) никого не удаляет. Закрыть доступ: админ в приложении
+ * (Профиль → Админ → «Ученики и учителя») или «закрыт» в колонке «Доступ». Строка при этом остаётся.
  */
 
 var STUDENTS_SHEET = "Студенты";
@@ -58,7 +58,7 @@ function loginByPhone_(phone, tgId) {
   var colAt = ensureCol_(sh, data, "Вход");
   for (var r = 1; r < data.length; r++) {
     var phones = String(data[r][colPhone]).split(/[,;\/]/).map(normPhone_);
-    if (phones.indexOf(phone) >= 0) {
+    if (phones.indexOf(phone) >= 0 && !accessClosed_(data[0], data[r])) {
       if (tgId) {
         sh.getRange(r + 1, colTg + 1).setValue(String(tgId));
         sh.getRange(r + 1, colAt + 1).setValue(new Date());
@@ -110,7 +110,7 @@ function verifyStudent_(body) {
   var uid = String(JSON.parse(init.user).id);
   if (typeof teacherById_ == "function") { var tt = teacherById_(uid); if (tt) return { ok: true, role: "teacher", name: tt.name }; }
   for (var k = 1; k < data.length; k++) {
-    if (String(data[k][colTg]) == uid) return { ok: true, role: "student", name: colName >= 0 ? String(data[k][colName]) : "" };
+    if (String(data[k][colTg]) == uid && !accessClosed_(data[0], data[k])) return { ok: true, role: "student", name: colName >= 0 ? String(data[k][colName]) : "" };
   }
   return { ok: false, reason: "not_found" };
 }
@@ -148,6 +148,12 @@ function checkTelegramSignature_(raw, token) {
 }
 
 /** Номер → только цифры с кодом Узбекистана: 998XXXXXXXXX */
+/** Админ закрыл доступ: колонка «Доступ» = «закрыт» (строка остаётся в базе). */
+function accessClosed_(head, row) {
+  var i = head.map(String).indexOf("Доступ");
+  return i >= 0 && String(row[i] || "").trim().toLowerCase() == "закрыт";
+}
+
 function normPhone_(p) {
   var d = String(p || "").replace(/\D/g, "");
   if (d.length == 9) d = "998" + d;
