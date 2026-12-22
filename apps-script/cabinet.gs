@@ -14,6 +14,9 @@
  *  • Учитель в приложении видит свои группы и отмечает «был / не был» → лист «Посещаемость».
  *  • Студент видит: оплачено до, сколько уроков прошло и осталось, свою посещаемость.
  *
+ * Админ (только владелец): Telegram ID в «Свойствах скрипта» → ADMIN_IDS (несколько — через запятую).
+ *   Админ переключается «Режим преподавателя / Режим студента» и смотрит группы любого учителя (только просмотр).
+ *
  * Лист «Учителя» заполняет администратор: Имя (точно как в списке «Учитель» в amoCRM) и Телефон.
  * Ключи из «Свойств скрипта»: AMO_DOMAIN, AMO_TOKEN, BOT_TOKEN (новых не нужно).
  * Установка: добавить файл → запустить setupCabinet (создаст листы, первый раз скопирует студентов
@@ -206,6 +209,15 @@ function teacherByPhone_(phone, tgId) {
   }
   return null;
 }
+/** Админ: Telegram ID из свойства скрипта ADMIN_IDS (через запятую). */
+function isAdmin_(uid) {
+  var ids = String(PropertiesService.getScriptProperties().getProperty("ADMIN_IDS") || "").split(/[,;\s]+/).filter(String);
+  return !!uid && ids.indexOf(String(uid)) >= 0;
+}
+/** Имена всех учителей с листа «Учителя» (для админа). */
+function teacherNames_() {
+  return teachersSheet_().getDataRange().getValues().slice(1).map(function (r) { return String(r[0]).trim(); }).filter(String);
+}
 function teacherById_(uid) {
   var data = teachersSheet_().getDataRange().getValues();
   for (var r = 1; r < data.length; r++) if (String(data[r][2]) == String(uid) && String(data[r][0]).trim()) return { name: String(data[r][0]).trim() };
@@ -242,18 +254,18 @@ function cabMe_(u) {
   var sh = book_().getSheetByName(STUDENTS_SHEET);
   var data = sh ? sh.getDataRange().getValues() : [], row = null;
   for (var r = 1; r < data.length; r++) if (String(data[r][10]) == u.id) { row = data[r]; break; }
-  var t = teacherById_(u.id);
-  if (!row) return { ok: true, student: null, teacher: t ? t.name : "" };
+  var t = teacherById_(u.id), adm = isAdmin_(u.id) ? { admin: 1, teachers: teacherNames_() } : {};
+  if (!row) return Object.assign({ ok: true, student: null, teacher: t ? t.name : "" }, adm);
   var from = sdate_(row[7]), to = sdate_(row[8]), today = today_(), cid = String(row[9]);
   var att = attSheet_().getDataRange().getValues().slice(1).filter(function (a) { return String(a[3]) == cid; })
     .map(function (a) { return { d: sdate_(a[0]), ok: Number(a[5]) ? 1 : 0 }; });
   var inP = att.filter(function (a) { return from && a.d >= from && a.d < to; });
   var last = to ? addDays_(to, -1) : "";
-  return { ok: true, teacher: t ? t.name : "", student: {
+  return Object.assign({ ok: true, teacher: t ? t.name : "" }, adm, { student: {
     former: String(row[13]) == ST_FORMER ? 1 : 0, name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
     total: lessonDays_(from, last), passed: lessonDays_(from, today < last ? today : last), left: lessonDays_(today > from ? addDays_(today, 1) : from, last),
     came: inP.filter(function (a) { return a.ok; }).length, missed: inP.filter(function (a) { return !a.ok; }).length,
-    recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) } };
+    recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) } });
 }
 
 /** Тип урока: онлайн (этап amoCRM «Online…» или слово «онлайн» во времени), индив (1 ученик), иначе группа. */
@@ -286,7 +298,13 @@ function teacherGroups_(t) {
 
 /** Группы учителя (учитель + время) на выбранную дату: тип, время, тема, ученики с отметками. */
 function cabGroups_(u, d) {
-  var t = teacherById_(u.id);
+  var t = teacherById_(u.id), view = 0;
+  // Админ может посмотреть группы другого учителя (только просмотр: отметки и темы сохраняет сам учитель)
+  if (d.as && isAdmin_(u.id)) {
+    var nm = String(d.as).trim().toLowerCase(), hit = teacherNames_().filter(function (x) { return x.toLowerCase() == nm; })[0];
+    if (!hit) return { ok: false, reason: "no_teacher" };
+    if (!t || t.name.toLowerCase() != nm) { t = { name: hit }; view = 1; }
+  }
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_();
   var g = teacherGroups_(t), marks = {};
@@ -306,7 +324,7 @@ function cabGroups_(u, d) {
     return { time: k, type: type, h: h, range: lessonRange_(k, h), demo: /ДЕМО/.test(k) ? 1 : 0, topic: x.topic || "", prev: x.prev || "",
       list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, ph: s.ph, tg: s.tg, m: marks[s.id] }; }) };
   }).sort(function (a, b) { return (a.range || a.time).localeCompare(b.range || b.time); });
-  return { ok: true, teacher: t.name, date: date, groups: groups, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
+  return { ok: true, teacher: t.name, view: view, date: date, groups: groups, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
 }
 
 /** Тема урока и длительность (для индива) на дату. Одна строка на дату + учителя + время группы. */
