@@ -255,6 +255,7 @@ html.hb,html.hb body{background:var(--bg)}
 .lgr.att.no b{color:var(--s);text-decoration:line-through}
 .lgr.att.no>span:last-child{color:var(--bad)}
 .lgr .exp{font-style:normal;color:var(--bad);font-size:11px;margin-left:6px}
+.lgr .tfin{display:block;margin-top:6px;padding:4px 0;border:0;background:none;color:var(--s);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:left}.lgr .tfin[data-ok]{color:var(--bad);font-weight:600}
 .lgr .bad{color:var(--bad)}
 .lgr.tst{align-items:center}.lgr.tst .nm{flex:1;min-width:0}.lgr.tst .nm b{display:block;font-weight:500;font-size:15px}.lgr.tst .nm small{display:block;margin-top:3px;color:var(--s);font-size:12.5px}
 .lgr.tst .nm a{color:var(--s);text-decoration:underline;text-underline-offset:2px}.lgr.tst .mk{flex:none;min-width:84px;padding:9px 12px;border:1px solid var(--au);background:none;color:var(--au);font:inherit;font-size:13px;border-radius:4px;cursor:pointer}
@@ -698,6 +699,18 @@ function tgr(){
    return '<button class="card tgc" onclick="hap(\'tap\');tGroup('+i+')"><span><b>'+tType(g)+' · '+tWhen(g)+'</b><p>'+(g.topic?esc(g.topic):'<span class="tno">'+T("Тема не выбрана","Mavzu tanlanmagan")+'</span>')+'</p><p>'+T("учеников: ","oʻquvchilar: ")+g.list.length+' · '+(done&&done==g.list.length?T("отмечено","belgilandi"):T("отмечено "+done+" из "+g.list.length,"belgilandi "+done+" / "+g.list.length))+'</p></span></button>'}).join("")+'</div>')+
  '<div style="height:90px"></div>'+tnav();TG.msg="";
 }
+/* Пометка у ученика: оплата закончилась, но он ещё в группе (7 дней после оплаты или последнего «был») */
+const tExp=x=>x.chk||(x.to&&x.to<tday(0))?' <em class="exp">'+T("проверить оплату","toʻlovni tekshiring")+(x.to?' · '+T("до ","")+fD(x.to)+T(""," gacha"):'')+'</em>':'';
+/* «Закончил обучение»: два нажатия. Ученик уходит из списка группы (доступ к боту остаётся). */
+async function tFin(id,b){
+ if(!b.dataset.ok){hap("tap");b.dataset.ok=1;b.textContent=T("Точно закончил? Нажмите ещё раз","Aniqmi? Yana bosing");setTimeout(()=>{if(b.isConnected&&b.dataset.ok&&!b.disabled){delete b.dataset.ok;b.textContent=T("Закончил обучение","Oʻqishni tugatdi")}},4000);return}
+ b.disabled=true;b.textContent="…";const g=TG.groups[TG.cur],x=g.list.find(s=>s.id==id),j=await lgApi({action:"tfin",id:id});
+ if(j&&j.ok){hap("ok");g.list=g.list.filter(s=>s.id!=id);delete TG.m[id];TG.undo=x;
+  tgg('<div class="msg ok">'+esc(x.n)+': '+T("убран из группы. Доступ к боту остаётся.","guruhdan olindi. Botga kirish saqlanadi.")+' <a href="#" style="color:inherit;font-weight:600" onclick="tUnfin();return false">'+T("Вернуть","Qaytarish")+'</a></div>')}
+ else{hap("err");b.disabled=false;delete b.dataset.ok;b.textContent=T("Ошибка, ещё раз","Xato, qayta")}
+}
+async function tUnfin(){const x=TG.undo,g=TG.groups[TG.cur];if(!x)return;hap("tap");const j=await lgApi({action:"tfin",id:x.id,undo:1});
+ if(j&&j.ok){hap("ok");TG.undo=null;g.list.push(x);g.list.sort((a,b)=>a.n.localeCompare(b.n));TG.m[x.id]=1;tgg()}else{hap("err");tgg('<div class="msg bad">'+T("Не получилось вернуть. Проверьте интернет.","Qaytarib boʻlmadi. Internetni tekshiring.")+'</div>')}}
 function tGroup(i){TG.cur=i;const g=TG.groups[i];TG.m={};g.list.forEach(x=>{TG.m[x.id]=x.m===undefined?1:x.m});tgg()}
 /* 3 следующие темы после темы прошлого урока этой группы */
 function tNext(g){const p=g.prev?GRAMMAR.findIndex(x=>x[1]==g.prev):-1;return [1,2,3].map(k=>p+k).filter(k=>k<GRAMMAR.length)}
@@ -714,7 +727,7 @@ function tgg(msg){
  '<div class="ls">'+nx.map(k=>'<button class="li'+(g.topic==GRAMMAR[k][1]?" on":"")+'" onclick="tTopic('+k+')"><span class="ic2">'+(k+1)+'</span>'+esc(GRAMMAR[k][1])+'</button>').join("")+
  '<button class="li" onclick="tAll()">… '+T("Все темы","Barcha mavzular")+'</button></div>'+
  '<h2>'+T("Ученики","Oʻquvchilar")+' <small class="tcnt">'+T("пришли "+n+" из "+g.list.length,"keldi "+n+" / "+g.list.length)+'</small></h2>'+
- '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(TG.m[x.id]?"":" no")+'"><span class="nm"><b>'+esc(x.n)+(x.to&&x.to<TG.date?' <em class="exp">'+T("оплата до ","toʻlov ")+fD(x.to)+'</em>':'')+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small></span>'+
+ '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(TG.m[x.id]?"":" no")+'"><span class="nm"><b>'+esc(x.n)+tExp(x)+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small><button class="tfin" onclick="tFin(\''+esc(x.id)+'\',this)">'+T("Закончил обучение","Oʻqishni tugatdi")+'</button></span>'+
   '<button class="mk" onclick="TG.m[\''+x.id+'\']=TG.m[\''+x.id+'\']?0:1;hap(\'tap\');tgg()">'+(TG.m[x.id]?T("был","keldi"):T("не был","kelmadi"))+'</button></div>').join("")+'</div>'+
  '<p class="lgn0">'+T("Нажмите «был», чтобы поменять на «не был».","Oʻzgartirish uchun «keldi» ni bosing.")+'</p>'+
  '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="tSave(this)">'+T("Сохранить посещаемость","Davomatni saqlash")+'</button></div></div>';
@@ -782,7 +795,7 @@ function tView(){
  '<h2>'+T("Тема урока","Dars mavzusi")+'</h2><p class="ttop">'+(g.topic?esc(g.topic):'<span class="tno">'+T("Не выбрана","Tanlanmagan")+'</span>')+'</p>'+
  (g.prev?'<p class="lgn0" style="margin-top:4px">'+T("Прошлый урок: ","Oʻtgan dars: ")+esc(g.prev)+'</p>':'')+
  '<h2>'+T("Ученики","Oʻquvchilar")+' <small class="tcnt">'+(k?T("пришли "+n+" из "+g.list.length,"keldi "+n+" / "+g.list.length):T("ещё не отмечено","hali belgilanmagan"))+'</small></h2>'+
- '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(x.m===0?" no":"")+'"><span class="nm"><b>'+esc(x.n)+(x.to&&x.to<TG.date?' <em class="exp">'+T("оплата до ","toʻlov ")+fD(x.to)+'</em>':'')+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small></span>'+
+ '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(x.m===0?" no":"")+'"><span class="nm"><b>'+esc(x.n)+tExp(x)+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small></span>'+
   '<span class="mk">'+(x.m===undefined?"—":x.m?T("был","keldi"):T("не был","kelmadi"))+'</span></div>').join("")+'</div>'+
  '<div style="height:90px"></div>';
 }
