@@ -255,7 +255,7 @@ html.hb,html.hb body{background:var(--bg)}
 .lgr.att.no b{color:var(--s);text-decoration:line-through}
 .lgr.att.no>span:last-child{color:var(--bad)}
 .lgr .exp{font-style:normal;color:var(--bad);font-size:11px;margin-left:6px}
-.lgr .tfin{display:block;margin-top:6px;padding:4px 0;border:0;background:none;color:var(--s);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:left}.lgr .tfin[data-ok]{color:var(--bad);font-weight:600}
+.lgr .tfin{display:block;margin-top:6px;padding:4px 0;border:0;background:none;color:var(--s);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:left}.lgr .tfin[data-ok]{color:var(--bad);font-weight:600}.lgr .tq{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.lgr .tq button{display:inline-block;margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}.lgr .tq .tcont{border-color:var(--t)}.lgr .tq .tfin[data-ok]{border-color:var(--bad)}
 .lgr .bad{color:var(--bad)}
 .lgr.tst{align-items:center}.lgr.tst .nm{flex:1;min-width:0}.lgr.tst .nm b{display:block;font-weight:500;font-size:15px}.lgr.tst .nm small{display:block;margin-top:3px;color:var(--s);font-size:12.5px}
 .lgr.tst .nm a{color:var(--s);text-decoration:underline;text-underline-offset:2px}.lgr.tst .mk{flex:none;min-width:84px;padding:9px 12px;border:1px solid var(--au);background:none;color:var(--au);font:inherit;font-size:13px;border-radius:4px;cursor:pointer}
@@ -700,10 +700,15 @@ function tgr(){
  '<div style="height:90px"></div>'+tnav();TG.msg="";
 }
 /* Пометка у ученика: оплата закончилась, но он ещё в группе (7 дней после оплаты или последнего «был») */
-const tExp=x=>x.chk||(x.to&&x.to<tday(0))?' <em class="exp">'+T("проверить оплату","toʻlovni tekshiring")+(x.to?' · '+T("до ","")+fD(x.to)+T(""," gacha"):'')+'</em>':'';
+const tExp=x=>x.chk==2?' <em class="exp">'+T("продолжает, проверить оплату","davom etmoqda, toʻlovni tekshiring")+'</em>':x.chk||(x.to&&x.to<tday(0))?' <em class="exp">'+T("оплата закончилась","toʻlov tugadi")+(x.to?' '+fD(x.to):'')+'</em>':'';
+/* Кнопки под учеником: оплата закончилась → «Продолжает» / «Закончил»; иначе только «Закончил обучение» */
+const tBtns=x=>x.chk==1?'<span class="tq"><button class="tcont" onclick="tCont(\''+esc(x.id)+'\',this)">'+T("Продолжает","Davom etmoqda")+'</button><button class="tfin" onclick="tFin(\''+esc(x.id)+'\',this)">'+T("Закончил","Tugatdi")+'</button></span>':'<button class="tfin" onclick="tFin(\''+esc(x.id)+'\',this)">'+T("Закончил обучение","Oʻqishni tugatdi")+'</button>';
+async function tCont(id,b){b.disabled=true;b.textContent="…";const g=TG.groups[TG.cur],x=g.list.find(s=>s.id==id),j=await lgApi({action:"tcont",id:id});
+ if(j&&j.ok){hap("ok");x.chk=2;tgg('<div class="msg ok">'+esc(x.n)+': '+T("продолжает. Спросим снова через 7 дней, если оплата не появится.","davom etmoqda. Toʻlov boʻlmasa, 7 kundan keyin yana soʻraymiz.")+'</div>')}
+ else{hap("err");b.disabled=false;b.textContent=T("Ошибка, ещё раз","Xato, qayta")}}
 /* «Закончил обучение»: два нажатия. Ученик уходит из списка группы (доступ к боту остаётся). */
 async function tFin(id,b){
- if(!b.dataset.ok){hap("tap");b.dataset.ok=1;b.textContent=T("Точно закончил? Нажмите ещё раз","Aniqmi? Yana bosing");setTimeout(()=>{if(b.isConnected&&b.dataset.ok&&!b.disabled){delete b.dataset.ok;b.textContent=T("Закончил обучение","Oʻqishni tugatdi")}},4000);return}
+ if(!b.dataset.ok){hap("tap");const t0=b.textContent;b.dataset.ok=1;b.textContent=T("Точно закончил? Нажмите ещё раз","Aniqmi? Yana bosing");setTimeout(()=>{if(b.isConnected&&b.dataset.ok&&!b.disabled){delete b.dataset.ok;b.textContent=t0}},4000);return}
  b.disabled=true;b.textContent="…";const g=TG.groups[TG.cur],x=g.list.find(s=>s.id==id),j=await lgApi({action:"tfin",id:id});
  if(j&&j.ok){hap("ok");g.list=g.list.filter(s=>s.id!=id);delete TG.m[id];TG.undo=x;
   tgg('<div class="msg ok">'+esc(x.n)+': '+T("убран из группы. Доступ к боту остаётся.","guruhdan olindi. Botga kirish saqlanadi.")+' <a href="#" style="color:inherit;font-weight:600" onclick="tUnfin();return false">'+T("Вернуть","Qaytarish")+'</a></div>')}
@@ -727,7 +732,7 @@ function tgg(msg){
  '<div class="ls">'+nx.map(k=>'<button class="li'+(g.topic==GRAMMAR[k][1]?" on":"")+'" onclick="tTopic('+k+')"><span class="ic2">'+(k+1)+'</span>'+esc(GRAMMAR[k][1])+'</button>').join("")+
  '<button class="li" onclick="tAll()">… '+T("Все темы","Barcha mavzular")+'</button></div>'+
  '<h2>'+T("Ученики","Oʻquvchilar")+' <small class="tcnt">'+T("пришли "+n+" из "+g.list.length,"keldi "+n+" / "+g.list.length)+'</small></h2>'+
- '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(TG.m[x.id]?"":" no")+'"><span class="nm"><b>'+esc(x.n)+tExp(x)+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small><button class="tfin" onclick="tFin(\''+esc(x.id)+'\',this)">'+T("Закончил обучение","Oʻqishni tugatdi")+'</button></span>'+
+ '<div class="lgt">'+g.list.map(x=>'<div class="lgr tst'+(TG.m[x.id]?"":" no")+'"><span class="nm"><b>'+esc(x.n)+tExp(x)+'</b><small>'+([ph(x.ph),tl(x.tg)].filter(Boolean).join(" · ")||"—")+'</small>'+tBtns(x)+'</span>'+
   '<button class="mk" onclick="TG.m[\''+x.id+'\']=TG.m[\''+x.id+'\']?0:1;hap(\'tap\');tgg()">'+(TG.m[x.id]?T("был","keldi"):T("не был","kelmadi"))+'</button></div>').join("")+'</div>'+
  '<p class="lgn0">'+T("Нажмите «был», чтобы поменять на «не был».","Oʻzgartirish uchun «keldi» ni bosing.")+'</p>'+
  '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="tSave(this)">'+T("Сохранить посещаемость","Davomatni saqlash")+'</button></div></div>';
