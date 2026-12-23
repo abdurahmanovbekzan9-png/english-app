@@ -12,12 +12,14 @@
  *      Если ученик вернулся — статус снова «Учится».
  *  • Вход по номеру (students.gs) сверяет номер с листами «Учителя» и «Студенты».
  *  • Учитель в приложении видит свои группы и отмечает «был / не был» → лист «Посещаемость».
- *    Кто в списке группы (решение Бекжана, 23.12.2026):
+ *    Кто в списке группы (решение Бекжана, 23.12.2026, «3 дня», «1а 2а»):
  *      – оплата действует → в списке;
- *      – оплата закончилась → остаётся 7 дней (TEACHER_GRACE) после даты оплаты или после последнего «был»,
- *        с пометкой «проверить оплату»; 7 дней считаются не раньше первого входа учителя («Первый вход»
- *        в листе «Учителя»), если оплата закончилась не больше 30 дней до этого входа;
- *      – учитель нажал «Закончил» → сразу уходит (лист «Закончили»). Вернуть: удалить строку в этом листе,
+ *      – оплата закончилась → остаётся 3 дня (TEACHER_GRACE), учитель видит кнопки «Продолжает» / «Закончил»;
+ *        3 дня считаются не раньше первого входа учителя («Первый вход» в листе «Учителя»), если оплата
+ *        закончилась не больше 30 дней до этого входа;
+ *      – «Продолжает» (лист «Продолжают») или отметка «был» после конца оплаты → ещё 7 дней (TEACHER_CONT)
+ *        без вопросов, потом учителя снова спрашивают (и снова 3 дня на ответ);
+ *      – «Закончил» → сразу уходит (лист «Закончили»). Вернуть: удалить строку в этом листе,
  *        или ученик вернётся сам, когда в amoCRM появится новая дата оплаты.
  *    Доступ к боту и приложению это НЕ меняет: бывшие ученики пользуются ботом как раньше.
  *  • Студент видит: оплачено до, сколько уроков прошло и осталось, свою посещаемость.
@@ -31,7 +33,7 @@
  * и поставит триггер) → новая версия развертывания.
  */
 
-var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "tfin", "alist", "aadd", "aaccess", "astud"];
+var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "tfin", "tcont", "alist", "aadd", "aaccess", "astud"];
 var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
@@ -40,7 +42,9 @@ var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "
 var ACCESS_CLOSED = "закрыт";   // колонка «Доступ»: «закрыт» — человек не входит в бота и приложение (строка остаётся в базе)
 var ST_MANUAL = "Вручную";      // ученик добавлен админом в приложении (id «m-…»), а не из amoCRM
 var ST_ACTIVE = "Учится", ST_FORMER = "Бывший";
-var TEACHER_GRACE = 7;       // дней: ученик с закончившейся оплатой остаётся в группе после оплаты / последнего «был»
+var TEACHER_GRACE = 3;       // дней: ученик с закончившейся оплатой ждёт ответа учителя «Продолжает / Закончил»
+var TEACHER_CONT = 7;        // дней: после «Продолжает» или «был» ученик в списке без вопросов
+var CONT_SHEET = "Продолжают";
 var TEACHER_START_BACK = 30; // при первом входе учителя показываем тех, у кого оплата закончилась не больше 30 дней назад
 var FIN_SHEET = "Закончили";
 var TEACHER_DAYS_AHEAD = 2;  // учитель работает с уроками на сегодня, завтра и послезавтра
@@ -197,6 +201,7 @@ function teachersSheet_() {
   return sh;
 }
 /** Лист «Закончили»: учитель нажал «Закончил». Строку можно удалить, чтобы вернуть ученика в группу. */
+function contSheet_() { return mkSheet_(CONT_SHEET, ["amo контакт", "Ученик", "Учитель", "Время группы", "Оплачено до (на тот день)", "Дата", "Отметил (Telegram ID)"]); }
 function finSheet_() { return mkSheet_(FIN_SHEET, ["amo контакт", "Ученик", "Учитель", "Время группы", "Оплачено до (на тот день)", "Когда", "Отметил (Telegram ID)"]); }
 /** Доступ закрыт админом (колонка «Доступ» = «закрыт»). */
 function closed_(v) { return String(v || "").trim().toLowerCase() == ACCESS_CLOSED; }   // mkSheet_ — из league.gs
@@ -277,7 +282,7 @@ function handleCabinet(d) {
     else if (d.action == "tgroups") out = cabGroups_(u, d);
     else if (d.action == "tmark") out = cabMark_(u, d);
     else if (d.action == "tlesson") out = cabLesson_(u, d);
-    else if (d.action == "tfin") out = cabFinish_(u, d);
+    else if (d.action == "tfin" || d.action == "tcont") out = cabFinish_(u, d, d.action == "tcont");
     else if (d.action.charAt(0) == "a") out = isAdmin_(u.id) ? (d.action == "alist" ? admList_() : d.action == "aadd" ? admAdd_(u, d) : d.action == "astud" ? admStud_(d) : admAccess_(u, d)) : { ok: false, reason: "not_admin" };
     else out = { ok: false, reason: "action" };
   } catch (err) { console.error("cabinet: " + err); out = { ok: false, reason: "error" }; }
@@ -329,13 +334,11 @@ function lessonRange_(time, hours) {
   var st = Number(m[1]) * 60 + Number(m[2]), en = (st + hours * 60) % 1440, f = function (x) { return ("0" + Math.floor(x / 60)).slice(-2) + ":" + ("0" + x % 60).slice(-2); };
   return f(st) + "–" + f(en);
 }
-/** Последний «был» по каждому ученику: { id: "ГГГГ-ММ-ДД" }. */
+/** Последнее подтверждение, что ученик учится: отметка «был» или кнопка «Продолжает». { id: "ГГГГ-ММ-ДД" }. */
 function lastCame_() {
-  var last = {};
-  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) {
-    var id = String(a[3]), d0 = sdate_(a[0]);
-    if (Number(a[5]) && (!last[id] || d0 > last[id])) last[id] = d0;
-  });
+  var last = {}, put = function (id, d0) { if (d0 && (!last[id] || d0 > last[id])) last[id] = d0; };
+  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (Number(a[5])) put(String(a[3]), sdate_(a[0])); });
+  contSheet_().getDataRange().getValues().slice(1).forEach(function (a) { put(String(a[0]), sdate_(a[5])); });
   return last;
 }
 /** «Закончил» по учителю: { id: оплачено до на тот день }. */
@@ -347,16 +350,20 @@ function finished_(t) {
   return f;
 }
 /**
- * Показывать ли ученика в группе. Возвращает null (не показывать), 0 (оплачен / без даты) или 1 («проверить оплату»).
- * to — оплачено до, came — последний «был», start — первый вход учителя, fin — оплачено до на день «Закончил» (или undefined).
+ * Показывать ли ученика в группе. Возвращает null (не показывать), 0 (оплачен / без даты),
+ * 1 (оплата закончилась: спросить учителя «Продолжает / Закончил») или 2 (продолжает, оплаты в amoCRM ещё нет).
+ * to — оплачено до, came — последний «был» или «Продолжает», start — первый вход учителя,
+ * fin — оплачено до на день «Закончил» (или undefined).
  */
 function inGroup_(to, came, start, fin, today) {
   if (fin !== undefined && !(to && to > fin)) return null;   // закончил; вернётся, если в amoCRM новая дата оплаты
   if (!to || to >= today) return 0;
-  var from = addDays_(today, -TEACHER_GRACE), keep = to;
-  if (came && came > keep) keep = came;
+  var conf = came && came >= to ? addDays_(came, TEACHER_CONT) : "";   // «был» / «Продолжает» после конца оплаты
+  if (conf && conf > today) return 2;
+  var keep = to;
+  if (conf > keep) keep = conf;
   if (start && to >= addDays_(start, -TEACHER_START_BACK) && start > keep) keep = start;
-  return keep >= from ? 1 : null;
+  return keep >= addDays_(today, -TEACHER_GRACE) ? 1 : null;
 }
 /** Строки учителя (лист «Студенты» + демо), сгруппированные по времени. */
 function teacherGroups_(t, start) {
@@ -450,8 +457,8 @@ function cabMark_(u, d) {
   return { ok: true, saved: ids.length };
 }
 
-/** «Закончил» (undo: 1 — вернуть). Только свои ученики. Ученик остаётся в базе и сохраняет доступ к боту. */
-function cabFinish_(u, d) {
+/** «Закончил» или «Продолжает» (cont), undo: 1 — отменить. Только свои ученики. Ученик остаётся в базе и сохраняет доступ к боту. */
+function cabFinish_(u, d, cont) {
   var t = teacherById_(u.id);
   if (!t) return { ok: false, reason: "not_teacher" };
   var id = String(d.id || ""), row = null, sh = book_().getSheetByName(STUDENTS_SHEET);
@@ -461,14 +468,15 @@ function cabFinish_(u, d) {
   if (!id || !row) return { ok: false, reason: "student" };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var fs = finSheet_(), all = fs.getDataRange().getValues();
+    var fs = cont ? contSheet_() : finSheet_(), all = fs.getDataRange().getValues();
     for (var r = all.length - 1; r >= 1; r--) if (String(all[r][0]) == id && String(all[r][2]).trim().toLowerCase() == t.name.toLowerCase()) fs.deleteRow(r + 1);
     if (!Number(d.undo)) {
       fs.getRange(fs.getLastRow() + 1, 1, 1, 7).setNumberFormat("@")
-        .setValues([[id, cell_(String(row[0]), 100), t.name, String(row[4] || ""), sdate_(row[8]), Utilities.formatDate(new Date(), "Asia/Tashkent", "yyyy-MM-dd HH:mm"), String(u.id)]]);
+        .setValues([[id, cell_(String(row[0]), 100), t.name, String(row[4] || ""), sdate_(row[8]),
+          cont ? today_() : Utilities.formatDate(new Date(), "Asia/Tashkent", "yyyy-MM-dd HH:mm"), String(u.id)]]);
     }
   } finally { lock.releaseLock(); }
-  return { ok: true };
+  return { ok: true, until: cont && !Number(d.undo) ? addDays_(today_(), TEACHER_CONT) : "" };
 }
 
 /* ---------- Админ: регистрация номеров и доступ (только ADMIN_IDS) ---------- */
