@@ -414,7 +414,7 @@ function isDark(){const v=themePick();if(v)return v=="dark";try{return !!((tg&&t
 function applyTheme(){document.documentElement.classList.toggle("dk",isDark());try{const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();tg&&tg.setHeaderColor&&tg.setHeaderColor(c);tg&&tg.setBackgroundColor&&tg.setBackgroundColor(c)}catch(e){}}
 applyTheme();try{tg&&tg.onEvent&&tg.onEvent("themeChanged",applyTheme)}catch(e){}
 /* Кнопка «Назад» Telegram */
-function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){adm();return}if(tab=="adm"){admExit();return}if(tab=="my"){myBack();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
+function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){adm();return}if(tab=="adm"){admBack();return}if(tab=="my"){myBack();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
 function syncBack(){try{if(!tg||!tg.BackButton)return;(tab=="welcome"||(tab=="tg"||tab=="tprof")&&isTeacher())?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
 try{tg&&tg.BackButton&&tg.BackButton.onClick(onBack)}catch(e){}
 const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:"Гость"};
@@ -733,29 +733,58 @@ function tgg(msg){
  '<div style="height:90px"></div><div class="foot"><div class="inner"><button class="btn" onclick="tSave(this)">'+T("Сохранить посещаемость","Davomatni saqlash")+'</button></div></div>';
 }
 /* ===== Админ: регистрация номеров и доступ (сервер пускает только ADMIN_IDS) ===== */
-let AD={list:null,q:"",err:0,f:{r:"s",name:"",phone:"",teacher:"",group:""},msg:""};
-const admLi=()=>'<button class="li" onclick="adm(1)"><span class="ic2">'+I("cap")+'</span><span>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'<small style="display:block;opacity:.6;font-weight:400;font-size:13px">'+T("Посещаемость, новые номера, доступ","Davomat, yangi raqamlar, ruxsat")+'</small></span><svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>';
+let AD={list:null,gr:{},q:"",t:"",err:0,f:{r:"s",name:"",phone:"",teacher:"",group:""},msg:""};   // t — выбранный преподаватель (маленькими буквами), "-" — без преподавателя
+const admLi=()=>'<button class="li" onclick="AD.q=AD.t=\'\';adm(1)"><span class="ic2">'+I("cap")+'</span><span>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'<small style="display:block;opacity:.6;font-weight:400;font-size:13px">'+T("Посещаемость, новые номера, доступ","Davomat, yangi raqamlar, ruxsat")+'</small></span><svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>';
 function admExit(){if(isTeacher())tProfile();else{tab="profile";view()}}
-async function admLoad(){const j=await lgApi({action:"alist"},30000);AD.err=!(j&&j.ok);if(j&&j.ok){AD.list=j.list;if(CAB)CAB.teachers=j.teachers}if(tab=="adm")admList()}
+/* Назад: поиск → преподаватель → список преподавателей → профиль */
+function admBack(){if(AD.q){AD.q="";adm()}else if(AD.t){AD.t="";adm()}else admExit()}
+async function admLoad(){const j=await lgApi({action:"alist"},30000);AD.err=!(j&&j.ok);if(j&&j.ok){AD.list=j.list;AD.gr=j.groups||{};if(CAB)CAB.teachers=j.teachers}if(tab=="adm"){admSel();admList()}}
+const admKey=t=>String(t||"").trim().toLowerCase()||"-";
+/* Учится сейчас: считает сервер, по тому же правилу, что в группах учителя */
+const admNow=x=>x.r=="s"&&(x.now===undefined?x.st!="Бывший"&&!!x.t:!!x.now);
+/* Преподаватели: из листа «Учителя» и те, кто есть только у учеников в amoCRM; в конце «Без преподавателя» */
+function admTeachers(){const m={};AD.list.forEach((x,i)=>{if(x.r=="t")m[admKey(x.n)]={k:admKey(x.n),n:x.n,x:x,i:i,c:0,g:{}}});
+ AD.list.filter(admNow).forEach(x=>{const k=admKey(x.t),t=m[k]=m[k]||{k:k,n:k=="-"?T("Без преподавателя","Oʻqituvchisiz"):x.t,x:null,c:0,g:{}};t.c++;t.g[x.g]=1});
+ return Object.values(m).sort((a,b)=>(a.k=="-")-(b.k=="-")||a.n.localeCompare(b.n))}
 function adm(fresh){
  hap("tap");tab="adm";syncBack();$("ov").innerHTML="";window.scrollTo(0,0);
- $("app").innerHTML='<div class="top"><button class="x" onclick="admExit()" aria-label="Назад">'+I("back")+'</button></div>'+
+ $("app").innerHTML='<div class="top"><button class="x" onclick="admBack()" aria-label="Назад">'+I("back")+'</button></div>'+
  '<p class="ey">'+T("Админ","Admin")+'</p><h1>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'</h1>'+AD.msg+
  '<button class="btn" style="margin-top:18px" onclick="admForm()">+ '+T("Добавить номер","Raqam qoʻshish")+'</button>'+
- '<input class="af" style="margin-top:18px" type="search" placeholder="'+T("Поиск: имя, номер, учитель","Qidirish: ism, raqam, oʻqituvchi")+'" value="'+esc(AD.q)+'" oninput="AD.q=this.value;admList()">'+
- '<p class="lgn0">'+T("Нажмите на имя ученика, чтобы увидеть его посещаемость.","Davomatini koʻrish uchun oʻquvchi ismini bosing.")+'</p>'+
+ '<label class="afl" for="adt">'+T("Преподаватель","Oʻqituvchi")+'</label><select class="af" id="adt" onchange="hap(\'tap\');AD.t=this.value;AD.q=\'\';$(\'adq\').value=\'\';admList()"></select>'+
+ '<input class="af" id="adq" style="margin-top:12px" type="search" placeholder="'+T("Поиск по всей базе: имя или номер","Butun baza boʻyicha: ism yoki raqam")+'" value="'+esc(AD.q)+'" oninput="AD.q=this.value;admList()">'+
  '<div id="adl"></div><div style="height:60px"></div>';AD.msg="";
- if(fresh||!AD.list){AD.list=null;admLoad()}admList();
+ if(fresh||!AD.list){AD.list=null;admLoad()}admSel();admList();
 }
+function admSel(){const e=$("adt");if(!e)return;e.disabled=!AD.list;
+ e.innerHTML='<option value="">'+T("Все преподаватели","Barcha oʻqituvchilar")+'</option>'+(AD.list?admTeachers().map(t=>'<option value="'+esc(t.k)+'"'+(AD.t==t.k?" selected":"")+'>'+esc(t.n)+' ('+t.c+')</option>').join(""):"")}
+function admPickT(k){hap("tap");AD.t=k;admSel();admList();window.scrollTo(0,0)}
+const admBtn=(x,i)=>'<button class="mk'+(x.off?"":" cl")+'" onclick="admAcc('+i+',this)">'+(x.off?T("Открыть","Ochish"):T("Закрыть","Yopish"))+'</button>';
+/* Строка человека. full — в поиске: ещё преподаватель, время и учится ли сейчас */
+function admRow(x,i,full){const s=x.r=="s",now=admNow(x),bad=t=>'<span style="color:var(--bad)">'+t+'</span>';
+ const inf=[s?"":T("Учитель","Oʻqituvchi"),full&&s?[x.t,x.g].filter(Boolean).map(esc).join(" · "):"",full&&s&&!now?T("сейчас не учится","hozir oʻqimaydi"):"",
+  x.ph?"+"+esc(String(x.ph).split(/,\s*/)[0]):T("нет номера","raqam yoʻq"),s&&x.chk?bad(T("проверить оплату, была до ","toʻlovni tekshiring, ")+fD(x.to)):s&&x.to&&now?T("оплачено до ","toʻlangan: ")+fD(x.to):"",
+  x.st=="Вручную"?T("добавлен вручную","qoʻlda qoʻshilgan"):"",x.in?T("заходил в приложение","ilovaga kirgan"):"",x.off?bad(T("вход закрыт","kirish yopiq")):""];
+ return '<div class="lgr tst'+(x.off?" off":"")+'"><span class="nm"'+(s?' role="button" style="cursor:pointer" onclick="svOpen('+i+')"':'')+'><b>'+esc(x.n||"—")+(s?' <span style="color:var(--au);font-weight:400">›</span>':'')+'</b><small>'+inf.filter(Boolean).join(" · ")+'</small></span>'+admBtn(x,i)+'</div>'}
+const admMin=g=>{const m=String(g).match(/(\d{1,2})[:.](\d\d)/);return m?m[1]*60+ +m[2]:9999};
+const admCnt=n=>T(n+" "+(n%10==1&&n%100!=11?"ученик":n%10>1&&n%10<5&&(n%100<12||n%100>14)?"ученика":"учеников"),n+" ta oʻquvchi");
 function admList(){const e=$("adl");if(!e)return;
  if(!AD.list){e.innerHTML='<p class="lgn0">'+(AD.err?T("Не получилось загрузить. Проверьте интернет.","Yuklab boʻlmadi. Internetni tekshiring."):T("Загружаем список…","Roʻyxat yuklanmoqda…"))+'</p>'+(AD.err?'<button class="btn sec" onclick="AD.err=0;adm(1)">'+T("Ещё раз","Qayta")+'</button>':'');return}
- const q=AD.q.trim().toLowerCase(),d=q.replace(/\D/g,""),hit=x=>!q||(x.n+" "+(x.t||"")+" "+(x.g||"")).toLowerCase().includes(q)||(d.length>2&&String(x.ph).replace(/\D/g,"").includes(d));
- const all=AD.list.map((x,i)=>[x,i]).filter(x=>hit(x[0])),t=AD.list.filter(x=>x.r=="t").length;
- const sh=all.slice(0,50),st=x=>x.st=="Бывший"?T("бывший","sobiq"):x.st=="Вручную"?T("добавлен вручную","qoʻlda qoʻshilgan"):"";
- e.innerHTML='<p class="lgn0">'+(q?T("Найдено: ","Topildi: ")+all.length:T("Учителей: "+t+" · учеников: "+(AD.list.length-t),"Oʻqituvchilar: "+t+" · oʻquvchilar: "+(AD.list.length-t)))+'</p><div class="lgt">'+
- sh.map(([x,i])=>'<div class="lgr tst'+(x.off?" off":"")+'"><span class="nm"'+(x.r=="s"?' role="button" style="cursor:pointer" onclick="svOpen('+i+')"':'')+'><b>'+esc(x.n||"—")+(x.r=="s"?' <span style="color:var(--au);font-weight:400">›</span>':'')+'</b><small>'+[x.r=="t"?T("Учитель","Oʻqituvchi"):[x.t,x.g].filter(Boolean).map(esc).join(" · "),x.ph?"+"+esc(String(x.ph).split(/,\s*/)[0]):T("нет номера","raqam yoʻq"),x.r=="s"?st(x):"",x.in?T("входил(а)","kirgan"):""].filter(Boolean).join(" · ")+'</small></span>'+
-  '<button class="mk'+(x.off?"":" cl")+'" onclick="admAcc('+i+',this)">'+(x.off?T("Открыть","Ochish"):T("Закрыть","Yopish"))+'</button></div>').join("")+'</div>'+
- (all.length>50?'<p class="lgn0">'+T("Показаны первые 50. Уточните поиск.","Birinchi 50 tasi. Qidiruvni aniqlashtiring.")+'</p>':"");
+ const q=AD.q.trim().toLowerCase(),d=q.replace(/\D/g,""),L=AD.list.map((x,i)=>[x,i]);
+ if(q){   // поиск по всем, и по прошлым ученикам тоже; кто учится сейчас, выше
+  const all=L.filter(([x])=>(x.n+" "+(x.t||"")).toLowerCase().includes(q)||(d.length>2&&String(x.ph).replace(/\D/g,"").includes(d))).sort((a,b)=>(a[0].r=="s")-(b[0].r=="s")||admNow(b[0])-admNow(a[0]));
+  e.innerHTML='<p class="lgn0">'+T("Найдено: ","Topildi: ")+all.length+'</p><div class="lgt">'+all.slice(0,50).map(([x,i])=>admRow(x,i,1)).join("")+'</div>'+(all.length>50?'<p class="lgn0">'+T("Показаны первые 50. Уточните поиск.","Birinchi 50 tasi. Qidiruvni aniqlashtiring.")+'</p>':"");return}
+ const ts=admTeachers(),t=ts.find(x=>x.k==AD.t);
+ if(!t){   // преподаватели и сколько у них учеников сейчас
+  AD.t="";e.innerHTML='<p class="lgn0">'+T("Нажмите на преподавателя, чтобы увидеть его учеников и время занятий.","Oʻquvchilari va dars vaqtini koʻrish uchun oʻqituvchini bosing.")+'</p><div class="lgt">'+
+  ts.map(t=>{const n=Object.keys(t.g).length;return '<div class="lgr tst'+(t.x&&t.x.off?" off":"")+'"><span class="nm" role="button" style="cursor:pointer" data-k="'+esc(t.k)+'" onclick="admPickT(this.dataset.k)"><b>'+esc(t.n)+' <span style="color:var(--au);font-weight:400">›</span></b><small>'+
+   [t.c?admCnt(t.c)+(t.k=="-"?"":T(", групп: ",", guruh: ")+n):T("сейчас нет учеников","hozir oʻquvchi yoʻq"),t.x?(t.x.ph?"":T("нет номера","raqam yoʻq")):t.k=="-"?"":T("нет в листе «Учителя»","«Учителя» varagʻida yoʻq")].filter(Boolean).join(" · ")+'</small></span>'+(t.x?admBtn(t.x,t.i):"")+'</div>'}).join("")+'</div>';return}
+ const g={};L.filter(([x])=>admNow(x)&&admKey(x.t)==t.k).forEach(p=>{(g[p[0].g]=g[p[0].g]||[]).push(p)});
+ const past=L.filter(([x])=>x.r=="s"&&!admNow(x)&&admKey(x.t)==t.k).length;
+ e.innerHTML='<p class="lgn0">'+(t.c?T("Сейчас учится: ","Hozir oʻqiydi: ")+admCnt(t.c)+". "+T("Нажмите на имя, чтобы увидеть посещаемость.","Davomatni koʻrish uchun ismni bosing."):T("Сейчас учеников нет.","Hozir oʻquvchi yoʻq."))+'</p>'+
+ Object.keys(g).sort((a,b)=>admMin(a)-admMin(b)||a.localeCompare(b)).map(k=>{const i=AD.gr[(t.k=="-"?"":t.k)+"|"+k]||{};
+  return '<h2>'+(k?i.range?i.range+(/^\s*\d{1,2}[:.]\d\d\s*$/.test(k)?"":' <small class="tcnt">'+esc(k)+'</small>'):esc(k):T("Время не указано","Vaqti koʻrsatilmagan"))+' <small class="tcnt">'+(i.type?tType(i)+" · ":"")+g[k].length+'</small></h2><div class="lgt">'+g[k].sort((a,b)=>a[0].n.localeCompare(b[0].n)).map(([x,i])=>admRow(x,i)).join("")+'</div>'}).join("")+
+ (past?'<p class="lgn0" style="margin-top:20px">'+T("Прошлых учеников: "+past+". Их можно найти через поиск.","Avvalgi oʻquvchilar: "+past+". Ularni qidiruv orqali topasiz.")+'</p>':"");
 }
 /* Закрыть доступ: два нажатия, чтобы не закрыть случайно. Открыть: одно. */
 async function admAcc(i,b){const x=AD.list[i],off=x.off?0:1;
@@ -764,7 +793,7 @@ async function admAcc(i,b){const x=AD.list[i],off=x.off?0:1;
  if(j&&j.ok){hap("ok");x.off=off;admList()}
  else{hap("err");b.disabled=false;delete b.dataset.ok;b.textContent=j&&j.reason=="self"?T("Это вы","Bu siz"):T("Ошибка","Xato")}
 }
-function admForm(){tab="admadd";syncBack();const f=AD.f,ts=(CAB&&CAB.teachers)||[],gs=f.teacher&&AD.list?[...new Set(AD.list.filter(x=>x.r=="s"&&x.st!="Бывший"&&String(x.t).toLowerCase()==f.teacher.toLowerCase()&&x.g).map(x=>x.g))].sort():[];
+function admForm(){tab="admadd";syncBack();const f=AD.f,ts=(CAB&&CAB.teachers)||[],gs=f.teacher&&AD.list?[...new Set(AD.list.filter(x=>admNow(x)&&admKey(x.t)==admKey(f.teacher)&&x.g).map(x=>x.g))].sort():[];
  window.scrollTo(0,0);
  $("app").innerHTML='<div class="top"><button class="x" onclick="adm()" aria-label="Назад">'+I("back")+'</button></div><p class="ey">'+T("Админ","Admin")+'</p><h1>'+T("Новый номер","Yangi raqam")+'</h1><div id="adm0"></div>'+
  '<div class="chips" style="margin-top:16px">'+[["s",T("Ученик","Oʻquvchi")],["t",T("Учитель","Oʻqituvchi")]].map(r=>'<button class="chip '+(f.r==r[0]?"on":"")+'" onclick="hap(\'tap\');AD.f.r=\''+r[0]+'\';admForm()">'+r[1]+'</button>').join("")+'</div>'+
@@ -783,7 +812,7 @@ async function admSave(b){const f=AD.f,bad=t=>{hap("err");$("adm0").innerHTML='<
  b.disabled=true;hap("tap");const j=await lgApi({action:"aadd",role:f.r,name:f.name.trim(),phone:ph,teacher:f.teacher,group:f.group.trim()},30000);b.disabled=false;
  if(!(j&&j.ok))return bad(j&&j.reason=="exists"?T("Этот номер уже есть: ","Bu raqam bor: ")+esc(j.who||""):j&&j.reason=="phone"?T("Проверьте номер.","Raqamni tekshiring."):T("Не сохранилось. Проверьте интернет и нажмите ещё раз.","Saqlanmadi. Internetni tekshirib, qayta bosing."));
  hap("ok");AD.msg='<div class="msg ok">'+T("Добавлено: ","Qoʻshildi: ")+esc(f.name.trim())+". "+T("Теперь можно войти в боте или приложении по этому номеру.","Endi shu raqam bilan bot yoki ilovaga kirish mumkin.")+'</div>';
- AD.f={r:f.r,name:"",phone:"",teacher:f.teacher,group:f.group};AD.q="";adm(1);
+ AD.f={r:f.r,name:"",phone:"",teacher:f.teacher,group:f.group};AD.q="";AD.t=f.r=="s"?admKey(f.teacher):"";adm(1);
 }
 /* Админ смотрит группу другого учителя: только просмотр */
 function tView(){
