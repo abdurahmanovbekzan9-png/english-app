@@ -12,6 +12,14 @@
  *      Если ученик вернулся — статус снова «Учится».
  *  • Вход по номеру (students.gs) сверяет номер с листами «Учителя» и «Студенты».
  *  • Учитель в приложении видит свои группы и отмечает «был / не был» → лист «Посещаемость».
+ *    Кто в списке группы (решение Бекжана, 23.12.2026):
+ *      – оплата действует → в списке;
+ *      – оплата закончилась → остаётся 7 дней (TEACHER_GRACE) после даты оплаты или после последнего «был»,
+ *        с пометкой «проверить оплату»; 7 дней считаются не раньше первого входа учителя («Первый вход»
+ *        в листе «Учителя»), если оплата закончилась не больше 30 дней до этого входа;
+ *      – учитель нажал «Закончил» → сразу уходит (лист «Закончили»). Вернуть: удалить строку в этом листе,
+ *        или ученик вернётся сам, когда в amoCRM появится новая дата оплаты.
+ *    Доступ к боту и приложению это НЕ меняет: бывшие ученики пользуются ботом как раньше.
  *  • Студент видит: оплачено до, сколько уроков прошло и осталось, свою посещаемость.
  *
  * Админ (только владелец): Telegram ID в «Свойствах скрипта» → ADMIN_IDS (несколько — через запятую).
@@ -23,7 +31,7 @@
  * и поставит триггер) → новая версия развертывания.
  */
 
-var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "alist", "aadd", "aaccess", "astud"];
+var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "tfin", "alist", "aadd", "aaccess", "astud"];
 var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
@@ -32,7 +40,9 @@ var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "
 var ACCESS_CLOSED = "закрыт";   // колонка «Доступ»: «закрыт» — человек не входит в бота и приложение (строка остаётся в базе)
 var ST_MANUAL = "Вручную";      // ученик добавлен админом в приложении (id «m-…»), а не из amoCRM
 var ST_ACTIVE = "Учится", ST_FORMER = "Бывший";
-var TEACHER_DAYS_BACK = 7;   // учитель видит ученика ещё неделю после окончания оплаты
+var TEACHER_GRACE = 7;       // дней: ученик с закончившейся оплатой остаётся в группе после оплаты / последнего «был»
+var TEACHER_START_BACK = 30; // при первом входе учителя показываем тех, у кого оплата закончилась не больше 30 дней назад
+var FIN_SHEET = "Закончили";
 var TEACHER_DAYS_AHEAD = 2;  // учитель работает с уроками на сегодня, завтра и послезавтра
 // Длительность урока (часы): группа 2, онлайн 1, индив 1 (индив учитель может поменять на 2 в приложении)
 var LESSON_HOURS = { group: 2, online: 1, indiv: 1 };
@@ -181,7 +191,13 @@ function studentsSheetForSync_() {
   if (!sh) { sh = ss.insertSheet(STUDENTS_SHEET); sh.appendRow(STUDENTS_HEAD); sh.setFrozenRows(1); sh.getRange(1, 1, 1, STUDENTS_HEAD.length).setFontWeight("bold"); }
   return sh;
 }
-function teachersSheet_() { return mkSheet_(TEACHERS_SHEET, ["Имя (как в amoCRM)", "Телефон", "Telegram ID", "Вход", "Доступ"]); }
+function teachersSheet_() {
+  var sh = mkSheet_(TEACHERS_SHEET, ["Имя (как в amoCRM)", "Телефон", "Telegram ID", "Вход", "Доступ", "Первый вход"]);
+  if (sh.getLastColumn() < 6 || sh.getRange(1, 6).getValue() != "Первый вход") sh.getRange(1, 6).setValue("Первый вход").setFontWeight("bold");
+  return sh;
+}
+/** Лист «Закончили»: учитель нажал «Закончил». Строку можно удалить, чтобы вернуть ученика в группу. */
+function finSheet_() { return mkSheet_(FIN_SHEET, ["amo контакт", "Ученик", "Учитель", "Время группы", "Оплачено до (на тот день)", "Когда", "Отметил (Telegram ID)"]); }
 /** Доступ закрыт админом (колонка «Доступ» = «закрыт»). */
 function closed_(v) { return String(v || "").trim().toLowerCase() == ACCESS_CLOSED; }   // mkSheet_ — из league.gs
 function lessonsSheet_() { return mkSheet_(LESSONS_SHEET, ["Дата урока", "Учитель", "Время группы", "Тип", "Часов", "Тема", "Изменил (Telegram ID)", "Когда"]); }
@@ -218,6 +234,7 @@ function teacherByPhone_(phone, tgId) {
     var phones = String(data[r][1]).split(/[,;\/]/).map(normPhone_);
     if (phone && String(data[r][0]).trim() && phones.indexOf(phone) >= 0 && !closed_(data[r][4])) {
       if (tgId) sh.getRange(r + 1, 3, 1, 2).setValues([[String(tgId), new Date()]]);
+      if (!sdate_(data[r][5])) sh.getRange(r + 1, 6).setNumberFormat("@").setValue(today_());
       return { name: String(data[r][0]).trim() };
     }
   }
@@ -234,8 +251,20 @@ function teacherNames_() {
 }
 function teacherById_(uid) {
   var data = teachersSheet_().getDataRange().getValues();
-  for (var r = 1; r < data.length; r++) if (String(data[r][2]) == String(uid) && String(data[r][0]).trim() && !closed_(data[r][4])) return { name: String(data[r][0]).trim() };
+  for (var r = 1; r < data.length; r++) if (String(data[r][2]) == String(uid) && String(data[r][0]).trim() && !closed_(data[r][4])) return { name: String(data[r][0]).trim(), row: r + 1, start: sdate_(data[r][5]) };
   return null;
+}
+/** Первый вход учителя (дата). Если пусто — сегодня; при save записывает в лист (учитель зашёл сам). */
+function teacherStart_(t, save) {
+  if (t.start) return t.start;
+  if (t.row == null) {   // админ смотрит чужие группы: ищем по имени
+    var data = teachersSheet_().getDataRange().getValues();
+    for (var r = 1; r < data.length; r++) if (String(data[r][0]).trim().toLowerCase() == t.name.toLowerCase()) return sdate_(data[r][5]) || today_();
+    return today_();
+  }
+  t.start = today_();
+  if (save) teachersSheet_().getRange(t.row, 6).setNumberFormat("@").setValue(t.start);
+  return t.start;
 }
 
 /* ---------- Запросы из приложения ---------- */
@@ -248,6 +277,7 @@ function handleCabinet(d) {
     else if (d.action == "tgroups") out = cabGroups_(u, d);
     else if (d.action == "tmark") out = cabMark_(u, d);
     else if (d.action == "tlesson") out = cabLesson_(u, d);
+    else if (d.action == "tfin") out = cabFinish_(u, d);
     else if (d.action.charAt(0) == "a") out = isAdmin_(u.id) ? (d.action == "alist" ? admList_() : d.action == "aadd" ? admAdd_(u, d) : d.action == "astud" ? admStud_(d) : admAccess_(u, d)) : { ok: false, reason: "not_admin" };
     else out = { ok: false, reason: "action" };
   } catch (err) { console.error("cabinet: " + err); out = { ok: false, reason: "error" }; }
@@ -299,17 +329,48 @@ function lessonRange_(time, hours) {
   var st = Number(m[1]) * 60 + Number(m[2]), en = (st + hours * 60) % 1440, f = function (x) { return ("0" + Math.floor(x / 60)).slice(-2) + ":" + ("0" + x % 60).slice(-2); };
   return f(st) + "–" + f(en);
 }
+/** Последний «был» по каждому ученику: { id: "ГГГГ-ММ-ДД" }. */
+function lastCame_() {
+  var last = {};
+  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) {
+    var id = String(a[3]), d0 = sdate_(a[0]);
+    if (Number(a[5]) && (!last[id] || d0 > last[id])) last[id] = d0;
+  });
+  return last;
+}
+/** «Закончил» по учителю: { id: оплачено до на тот день }. */
+function finished_(t) {
+  var f = {};
+  finSheet_().getDataRange().getValues().slice(1).forEach(function (r) {
+    if (String(r[2]).trim().toLowerCase() == t.name.toLowerCase()) f[String(r[0])] = sdate_(r[4]);
+  });
+  return f;
+}
+/**
+ * Показывать ли ученика в группе. Возвращает null (не показывать), 0 (оплачен / без даты) или 1 («проверить оплату»).
+ * to — оплачено до, came — последний «был», start — первый вход учителя, fin — оплачено до на день «Закончил» (или undefined).
+ */
+function inGroup_(to, came, start, fin, today) {
+  if (fin !== undefined && !(to && to > fin)) return null;   // закончил; вернётся, если в amoCRM новая дата оплаты
+  if (!to || to >= today) return 0;
+  var from = addDays_(today, -TEACHER_GRACE), keep = to;
+  if (came && came > keep) keep = came;
+  if (start && to >= addDays_(start, -TEACHER_START_BACK) && start > keep) keep = start;
+  return keep >= from ? 1 : null;
+}
 /** Строки учителя (лист «Студенты» + демо), сгруппированные по времени. */
-function teacherGroups_(t) {
-  var minTo = addDays_(today_(), -TEACHER_DAYS_BACK);
+function teacherGroups_(t, start) {
+  var today = today_(), came = lastCame_(), fin = finished_(t);
+  if (start == null) start = teacherStart_(t, false);
   var sh = book_().getSheetByName(STUDENTS_SHEET), data = (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_());
   var g = {};
   data.forEach(function (r) {
     if (String(r[3]).trim().toLowerCase() != t.name.toLowerCase()) return;
-    if (sdate_(r[8]) && sdate_(r[8]) < minTo) return;
     if (String(r[13]) == ST_FORMER && !sdate_(r[8])) return;   // бывший без даты оплаты — учителю не показываем
+    var id = String(r[9]), to = sdate_(r[8]), chk = inGroup_(to, came[id], start, fin[id], today);
+    if (chk === null) return;
     var k = String(r[4] || "—");
-    (g[k] = g[k] || []).push({ id: String(r[9]), n: String(r[0]), to: sdate_(r[8]), stage: String(r[2]),
+    (g[k] = g[k] || []).push({ id: id, n: String(r[0]), to: to, chk: chk, stage: String(r[2]),
       ph: String(r[1]).split(/,\s*/)[0] || "", tg: String(r[12] || "") });
   });
   return g;
@@ -326,7 +387,7 @@ function cabGroups_(u, d) {
   }
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_();
-  var g = teacherGroups_(t), marks = {};
+  var g = teacherGroups_(t, view ? null : teacherStart_(t, true)), marks = {};
   attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (sdate_(a[0]) == date) marks[String(a[3])] = Number(a[5]) ? 1 : 0; });
   // Уроки учителя: тема на эту дату, тема прошлого урока, выбранная длительность
   var les = {};
@@ -341,7 +402,7 @@ function cabGroups_(u, d) {
     var list = g[k].sort(function (a, b) { return a.n.localeCompare(b.n); }), type = lessonType_(k, list), x = les[k] || {};
     var h = type == "indiv" ? (x.h || x.lastH || LESSON_HOURS.indiv) : LESSON_HOURS[type];
     return { time: k, type: type, h: h, range: lessonRange_(k, h), demo: /ДЕМО/.test(k) ? 1 : 0, topic: x.topic || "", prev: x.prev || "",
-      list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, ph: s.ph, tg: s.tg, m: marks[s.id] }; }) };
+      list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, chk: s.chk, ph: s.ph, tg: s.tg, m: marks[s.id] }; }) };
   }).sort(function (a, b) { return (a.range || a.time).localeCompare(b.range || b.time); });
   return { ok: true, teacher: t.name, view: view, date: date, groups: groups, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
 }
@@ -387,6 +448,27 @@ function cabMark_(u, d) {
     if (rows.length) ash.getRange(ash.getLastRow() + 1, 1, rows.length, 8).setValues(rows);
   } finally { lock.releaseLock(); }
   return { ok: true, saved: ids.length };
+}
+
+/** «Закончил» (undo: 1 — вернуть). Только свои ученики. Ученик остаётся в базе и сохраняет доступ к боту. */
+function cabFinish_(u, d) {
+  var t = teacherById_(u.id);
+  if (!t) return { ok: false, reason: "not_teacher" };
+  var id = String(d.id || ""), row = null, sh = book_().getSheetByName(STUDENTS_SHEET);
+  (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_()).forEach(function (r) {
+    if (String(r[9]) == id && String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) row = r;
+  });
+  if (!id || !row) return { ok: false, reason: "student" };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var fs = finSheet_(), all = fs.getDataRange().getValues();
+    for (var r = all.length - 1; r >= 1; r--) if (String(all[r][0]) == id && String(all[r][2]).trim().toLowerCase() == t.name.toLowerCase()) fs.deleteRow(r + 1);
+    if (!Number(d.undo)) {
+      fs.getRange(fs.getLastRow() + 1, 1, 1, 7).setNumberFormat("@")
+        .setValues([[id, cell_(String(row[0]), 100), t.name, String(row[4] || ""), sdate_(row[8]), Utilities.formatDate(new Date(), "Asia/Tashkent", "yyyy-MM-dd HH:mm"), String(u.id)]]);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true };
 }
 
 /* ---------- Админ: регистрация номеров и доступ (только ADMIN_IDS) ---------- */
