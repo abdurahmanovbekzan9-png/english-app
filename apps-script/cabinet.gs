@@ -365,6 +365,12 @@ function inGroup_(to, came, start, fin, today) {
   if (start && to >= addDays_(start, -TEACHER_START_BACK) && start > keep) keep = start;
   return keep >= addDays_(today, -TEACHER_GRACE) ? 1 : null;
 }
+/** То же по строке листа «Студенты». Одно правило для групп учителя и для списка админа. fin — «Закончил» этого учителя. */
+function rowInGroup_(r, came, start, fin, today) {
+  var id = String(r[9]), to = sdate_(r[8]);
+  if (String(r[13]) == ST_FORMER && !to) return null;   // бывший без даты оплаты — не показываем
+  return inGroup_(to, came[id], start, fin[id], today);
+}
 /** Строки учителя (лист «Студенты» + демо), сгруппированные по времени. */
 function teacherGroups_(t, start) {
   var today = today_(), came = lastCame_(), fin = finished_(t);
@@ -373,8 +379,7 @@ function teacherGroups_(t, start) {
   var g = {};
   data.forEach(function (r) {
     if (String(r[3]).trim().toLowerCase() != t.name.toLowerCase()) return;
-    if (String(r[13]) == ST_FORMER && !sdate_(r[8])) return;   // бывший без даты оплаты — учителю не показываем
-    var id = String(r[9]), to = sdate_(r[8]), chk = inGroup_(to, came[id], start, fin[id], today);
+    var id = String(r[9]), to = sdate_(r[8]), chk = rowInGroup_(r, came, start, fin, today);
     if (chk === null) return;
     var k = String(r[4] || "—");
     (g[k] = g[k] || []).push({ id: id, n: String(r[0]), to: to, chk: chk, stage: String(r[2]),
@@ -480,19 +485,30 @@ function cabFinish_(u, d, cont) {
 }
 
 /* ---------- Админ: регистрация номеров и доступ (только ADMIN_IDS) ---------- */
-/** Весь список: учителя и ученики (имя, телефон, учитель, группа, статус, доступ). Ищет приложение у себя. */
+/** Весь список: учителя и ученики (имя, телефон, учитель, группа, статус, доступ). Ищет и фильтрует приложение у себя.
+ *  now: 1 — учится сейчас (то же правило, что в группах учителя), chk: 1 — проверить оплату.
+ *  groups: { "учитель|время": { type, range } } — тип и часы групп, где сейчас есть ученики. */
 function admList_() {
-  var out = [];
+  var out = [], today = today_(), came = lastCame_(), start = {}, fin = {}, members = {}, groups = {}, low = function (v) { return String(v || "").trim().toLowerCase(); };
+  finSheet_().getDataRange().getValues().slice(1).forEach(function (r) { var k = low(r[2]); (fin[k] = fin[k] || {})[String(r[0])] = sdate_(r[4]); });
   teachersSheet_().getDataRange().getValues().slice(1).forEach(function (r) {
+    if (low(r[0]) && !(low(r[0]) in start)) start[low(r[0])] = sdate_(r[5]) || today;
     if (String(r[0]).trim()) out.push({ r: "t", k: String(r[0]).trim(), n: String(r[0]).trim(), ph: String(r[1] || ""), in: r[2] ? 1 : 0, off: closed_(r[4]) ? 1 : 0 });
   });
   var sh = book_().getSheetByName(STUDENTS_SHEET);
   (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) {
     if (!String(r[0]).trim() && !String(r[1]).trim()) return;
-    out.push({ r: "s", k: studKey_(r), n: String(r[0]), ph: String(r[1]), t: String(r[3]), g: String(r[4]),
-      st: String(r[13] || ""), in: r[10] ? 1 : 0, off: closed_(r[15]) ? 1 : 0 });
+    var tk = low(r[3]), to = sdate_(r[8]), chk = rowInGroup_(r, came, start[tk] || today, fin[tk] || {}, today);
+    if (!tk && !to) chk = null;   // без учителя и без даты оплаты: в amoCRM нет «Покупателя», это прошлые ученики
+    if (chk !== null) { var gk = tk + "|" + String(r[4] || "").trim(); (members[gk] = members[gk] || []).push({ stage: String(r[2]) }); }
+    out.push({ r: "s", k: studKey_(r), n: String(r[0]), ph: String(r[1]), t: String(r[3]).trim(), g: String(r[4]).trim(), to: to,
+      st: String(r[13] || ""), now: chk === null ? 0 : 1, chk: chk ? 1 : 0, in: r[10] ? 1 : 0, off: closed_(r[15]) ? 1 : 0 });
   });
-  return { ok: true, list: out, teachers: teacherNames_() };
+  Object.keys(members).forEach(function (gk) {
+    var time = gk.slice(gk.indexOf("|") + 1), type = lessonType_(time, members[gk]);
+    groups[gk] = { type: type, range: type == "indiv" ? "" : lessonRange_(time, LESSON_HOURS[type]) };   // индив бывает 1 или 2 часа: конец не пишем
+  });
+  return { ok: true, list: out, groups: groups, teachers: teacherNames_() };
 }
 
 /** Ключ ученика: id контакта amoCRM или «m-…», а без них — первый номер. */
