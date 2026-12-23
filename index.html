@@ -409,7 +409,7 @@ function isDark(){try{return !!((tg&&tg.colorScheme)?tg.colorScheme=="dark":(win
 function applyTheme(){document.documentElement.classList.toggle("dk",isDark());try{const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();tg&&tg.setHeaderColor&&tg.setHeaderColor(c);tg&&tg.setBackgroundColor&&tg.setBackgroundColor(c)}catch(e){}}
 applyTheme();try{tg&&tg.onEvent&&tg.onEvent("themeChanged",applyTheme)}catch(e){}
 /* Кнопка «Назад» Telegram */
-function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){adm();return}if(tab=="adm"){admExit();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
+function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){adm();return}if(tab=="adm"){admExit();return}if(tab=="my"){myBack();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
 function syncBack(){try{if(!tg||!tg.BackButton)return;(tab=="welcome"||(tab=="tg"||tab=="tprof")&&isTeacher())?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
 try{tg&&tg.BackButton&&tg.BackButton.onClick(onBack)}catch(e){}
 const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:"Гость"};
@@ -505,14 +505,14 @@ function planWords(){hap("tap");
 /* Шаг «5 предложений»: Word Order под уровень студента, без выбора фильтров */
 function planSent(){hap("tap");F={tense:"all",type:"all",level:/A1/.test((P.reg&&P.reg.lvl)||"")?"1":"all"};start(5)}
 function home(){
- tab="home";const h=new Date().getHours(),nm=(P.reg&&P.reg.name)||U.first_name||"",x=dp(),s=CAB&&CAB.student;
+ tab="home";const h=new Date().getHours(),nm=(P.reg&&P.reg.name)||U.first_name||"",x=dp(),s=stu();
  const hi=h<5?T("Доброй ночи","Xayrli tun"):h<12?T("Доброе утро","Xayrli tong"):h<18?T("Добрый день","Xayrli kun"):T("Добрый вечер","Xayrli kech");
  const L=BP.last&&bk(BP.last.b),LC=L&&L.ch[BP.last.c];
  const st=[["r",T("Прочитать главу","Bobni oʻqish"),LC?esc(L.t)+" · "+T("5 минут","5 daqiqa"):T("Книга на ваш уровень · 5 минут","Darajangizga mos kitob · 5 daqiqa"),"planRead()",T("Читать","Oʻqish")],
   ["w",T("Выучить 10 слов","10 ta soʻz yodlash"),T("Карточки · 5 минут","Kartalar · 5 daqiqa"),"planWords()",T("10 слов","10 ta soʻz")],
   ["s",T("Собрать 5 предложений","5 ta gap tuzish"),T("Порядок слов · 5 минут","Soʻz tartibi · 5 daqiqa"),"planSent()",T("5 предложений","5 ta gap")]];
  const n=st.filter(q=>x[q[0]]).length,nx=st.find(q=>!x[q[0]]);
- const day=s&&s.time?T("Следующий урок: ","Keyingi dars: ")+'<b>'+esc(s.time)+'</b>'+(s.teach?" · "+esc(s.teach):""):'';
+ const day=s&&s.time&&!s.demo?T("Следующий урок: ","Keyingi dars: ")+'<b>'+esc(s.time)+'</b>'+(s.teach?" · "+esc(s.teach):""):'';
  const books=window.BOOKS?BOOKS.filter(b=>b.ch.length).length:0,rp=userPool().length;
  $("app").innerHTML='<div class="hd"><span class="brand">'+brand()+'</span>'+langBtn()+'</div>'+
  '<h1 class="hi">'+hi+(nm?', '+esc(nm):'')+'</h1><p class="nxl">'+(day||T("Каждый день по 15 минут, и английский пойдёт.","Har kuni 15 daqiqa, va ingliz tili oʻz-oʻzidan ketadi."))+'</p>'+
@@ -522,9 +522,9 @@ function home(){
  '<div class="tl"><button class="a" onclick="hap(\'tap\');books()">'+I("book")+'<span>'+T("Книги","Kitoblar")+'<small>'+(books?T(books+" историй A1–A2",books+" ta hikoya A1–A2"):T("Истории A1–A2","A1–A2 hikoyalar"))+'</small></span></button>'+
  '<button class="b" onclick="hap(\'tap\');vocab()">'+I("cards")+'<span>'+T("Слова","Soʻzlar")+'<small>'+(rp?T(rp+" в моём словаре","lugʻatimda "+rp+" ta"):T("Наборы по темам","Mavzular boʻyicha"))+'</small></span></button>'+
  '<button class="c" onclick="hap(\'tap\');setup()">'+I("wo")+'<span>'+T("Предложения","Gaplar")+'<small>'+T("Порядок слов","Soʻz tartibi")+'</small></span></button>'+
- (s?'<button class="d" onclick="hap(\'tap\');myLessons()">'+I("cal")+'<span>'+T("Мои уроки","Darslarim")+'<small>'+(s.to?T("Осталось уроков: "+s.left,"Qolgan darslar: "+s.left):T("Посещаемость","Davomat"))+'</small></span></button>'
+ (s?'<button class="d" onclick="hap(\'tap\');myOpen()">'+I("cal")+'<span>'+T("Мои уроки","Darslarim")+'<small>'+(s.demo?T("ДЕМО: как у ученика","DEMO: oʻquvchidek"):s.to?T("Осталось уроков: "+s.left,"Qolgan darslar: "+s.left):T("Посещаемость","Davomat"))+'</small></span></button>'
    :'<button class="d" onclick="hap(\'tap\');sc(0)">'+I("chat")+'<span>'+T("Разговорный клуб","Suhbat klubi")+'<small>'+T("Живая практика","Jonli amaliyot")+'</small></span></button>')+'</div>'+
- (P.teacher?'<button class="mrow" onclick="tGroups()">'+T("Мои группы","Guruhlarim")+'<span>'+T("Отметить посещаемость","Davomatni belgilash")+' →</span></button>':'')+
+ (P.teacher?'<button class="mrow" onclick="toTeacher()">'+T("Мои группы","Guruhlarim")+'<span>'+T("Отметить посещаемость","Davomatni belgilash")+' →</span></button>':'')+
  '<button class="mrow" onclick="league()">'+T("Лига недели","Hafta ligasi")+(LG&&LG.me.rank&&LG.me.rank<=3?' <i class="bdg">'+ROM[LG.me.rank-1]+'</i>':'')+'<span>'+(LG&&LG.me.rank?T('<b>'+LG.me.rank+' место</b> · ','<b>'+LG.me.rank+'-oʻrin</b> · '):'')+T("серия ","seriya ")+P.streak+T(" дн."," kun")+' →</span></button>'+
  (SHOW_NEWS?newsBlock():"")+nav();
 }
@@ -615,16 +615,30 @@ function cabCard(){let h="";
  if(P.teacher)h+='<button class="card" onclick="toTeacher()"><span><b>'+T("Мои группы","Guruhlarim")+'</b><p>'+T("Отметить посещаемость","Davomatni belgilash")+'</p></span></button>';
  const s=CAB&&CAB.student;if(s)h+='<button class="card" onclick="myLessons()"><span><b>'+T("Мои занятия","Darslarim")+'</b><p>'+(s.to?T("Оплачено до "+fD(s.to)+" · осталось уроков: "+s.left,fD(s.to)+" gacha toʻlangan · qolgan darslar: "+s.left):T("Посещаемость и оплата","Davomat va toʻlov"))+'</p></span></button>';
  return h}
+/* Админ смотрит «Мои занятия» глазами ученика: ДЕМО (вымышленный, только в приложении) или настоящий ученик из списка. Только просмотр. */
+let SV={k:"",n:"",s:null,err:0,from:""};   // k — ключ настоящего ученика, пусто — свои занятия или ДЕМО
+function svDemo(){const d=[];for(let k=-18;k<12;k++){const x=tday(k);if(new Date(x+"T00:00:00Z").getUTCDay())d.push([k,x])}
+ const past=d.filter(x=>x[0]<=0),miss=[2,7],rec=past.map((x,i)=>({d:x[1],ok:miss.includes(past.length-1-i)?0:1})).reverse();
+ return {demo:1,name:T("ДЕМО-ученик","DEMO oʻquvchi"),teach:"Bekjan",time:"18:00",course:"General English A2",from:tday(-18),to:tday(12),total:d.length,passed:past.length,left:d.length-past.length,came:rec.filter(x=>x.ok).length,missed:rec.filter(x=>!x.ok).length,recent:rec.slice(0,12)}}
+const stu=()=>(CAB&&CAB.student)||(isAdmin()?svDemo():null);
+function myOpen(){SV={k:"",n:"",s:null,err:0,from:tab};window.scrollTo(0,0);myLessons()}
+function svOpen(i){const x=AD.list[i];hap("tap");SV={k:x.k,n:x.n||"—",s:null,err:0,from:"adm"};window.scrollTo(0,0);svLoad()}
+async function svLoad(){const k=SV.k;SV.err=0;myLessons();const j=await lgApi({action:"astud",key:k},30000);if(SV.k!=k)return;if(j&&j.ok)SV.s=j.student;else SV.err=1;if(tab=="my")myLessons()}
+function myBack(){const f=SV.from;SV.k="";if(f=="adm"){adm();return}tab=f=="profile"?f:"home";view()}
+/* Плашка админа над экраном ученика */
+function svBar(s){if(!isAdmin()||!SV.k&&!(s&&s.demo))return "";
+ return '<div style="background:var(--card);border-radius:16px;padding:14px 16px;margin-top:14px"><b style="display:block;font-size:16px">'+(SV.k?esc(SV.n):T("ДЕМО: вымышленный ученик","DEMO: oʻylab topilgan oʻquvchi"))+'</b><small style="display:block;margin-top:3px;font-size:13px;color:var(--s)">'+T("Так этот экран видит ученик. Только просмотр, видно только вам.","Oʻquvchi shu ekranni koʻradi. Faqat koʻrish, faqat sizga koʻrinadi.")+'</small>'+
+ '<div class="chips" style="margin-top:12px"><button class="chip" onclick="adm()">'+(SV.k?T("Другой ученик","Boshqa oʻquvchi"):T("Выбрать ученика","Oʻquvchini tanlash"))+'</button>'+(SV.k?'<button class="chip" onclick="hap(\'tap\');SV={k:\'\',n:\'\',s:null,err:0,from:SV.from};myLessons()">'+T("Показать ДЕМО","DEMO koʻrsatish")+'</button>':'')+'</div></div>'}
 function myLessons(){
- tab="my";$("ov").innerHTML="";const s=CAB&&CAB.student;
- $("app").innerHTML='<div class="top"><button class="x" onclick="tab=\'home\';view()" aria-label="Назад">'+I("back")+'</button></div>'+
- '<p class="ey">'+T("Мои занятия","Darslarim")+'</p><h1>'+(s&&s.course?esc(s.course):T("Ваш курс","Kursingiz"))+'</h1>'+
- (!s?'<p class="lgn0">'+(initD()?T("Загружаем…","Yuklanmoqda…"):T("Доступно, когда приложение открыто из Telegram.","Ilova Telegram orqali ochilganda ishlaydi."))+'</p>':
+ tab="my";$("ov").innerHTML="";const s=SV.k?SV.s:SV.from=="adm"?svDemo():stu();
+ $("app").innerHTML='<div class="top"><button class="x" onclick="myBack()" aria-label="Назад">'+I("back")+'</button></div>'+svBar(s)+
+ '<p class="ey"'+(isAdmin()?' style="margin-top:20px"':'')+'>'+T("Мои занятия","Darslarim")+'</p><h1>'+(s&&s.course?esc(s.course):T("Ваш курс","Kursingiz"))+'</h1>'+
+ (!s?'<p class="lgn0">'+(SV.err?T("Не получилось загрузить. Проверьте интернет.","Yuklab boʻlmadi. Internetni tekshiring."):initD()?T("Загружаем…","Yuklanmoqda…"):T("Доступно, когда приложение открыто из Telegram.","Ilova Telegram orqali ochilganda ishlaydi."))+'</p>'+(SV.err?'<button class="btn sec" onclick="svLoad()">'+T("Ещё раз","Qayta")+'</button>':''):
  (s.teach||s.time?'<p class="lgn0" style="margin-top:10px">'+[s.teach?T("Преподаватель: ","Oʻqituvchi: ")+esc(s.teach):"",s.time?T("время: ","vaqt: ")+esc(s.time):""].filter(Boolean).join(" · ")+'</p>':'')+
  (s.to?'<div class="lvc"><div class="row"><b>'+T("Оплачено до "+fD(s.to),fD(s.to)+" gacha toʻlangan")+'</b><span>'+fD(s.from)+' – '+fD(s.to)+'</span></div><div class="bar"><i style="width:'+(s.total?Math.round(s.passed/s.total*100):0)+'%"></i></div><small>'+T("Прошло уроков: "+s.passed+" из "+s.total+" · осталось: "+s.left,"Oʻtgan darslar: "+s.passed+" / "+s.total+" · qoldi: "+s.left)+'</small></div>':'<p class="lgn0">'+T("Дата оплаты пока не указана в системе. Уточните у администратора.","Toʻlov sanasi tizimda hali koʻrsatilmagan. Administratordan soʻrang.")+'</p>')+
  '<div class="stl" style="margin-top:22px"><div><b>'+s.came+'</b><span>'+T("был на уроках","darsda boʻldi")+'</span></div><div><b>'+s.missed+'</b><span>'+T("пропусков","qoldirilgan")+'</span></div><div><b>'+((s.came+s.missed)?Math.round(s.came/(s.came+s.missed)*100)+"%":"—")+'</b><span>'+T("посещаемость","davomat")+'</span></div></div>'+
- '<h2>'+T("Последние уроки","Oxirgi darslar")+'</h2>'+(s.recent.length?'<div class="lgt">'+s.recent.map(a=>'<div class="lgr"><span class="rk">'+fD(a.d)+'</span><b>'+(a.ok?T("Был на уроке","Darsda boʻldi"):T("Пропуск","Qoldirildi"))+'</b><span class="'+(a.ok?"":"bad")+'">'+(a.ok?"✓":"—")+'</span></div>').join("")+'</div>':'<p class="lgn0">'+T("Отметок пока нет. Их ставит преподаватель после урока.","Hozircha belgilar yoʻq. Ularni oʻqituvchi darsdan keyin qoʻyadi.")+'</p>'))+nav();
- if(!s)pullCab();
+ '<h2>'+T("Последние уроки","Oxirgi darslar")+'</h2>'+(s.recent.length?'<div class="lgt">'+s.recent.map(a=>'<div class="lgr"><span class="rk">'+fD(a.d)+'</span><b>'+(a.ok?T("Был на уроке","Darsda boʻldi"):T("Пропуск","Qoldirildi"))+'</b><span class="'+(a.ok?"":"bad")+'">'+(a.ok?"✓":"—")+'</span></div>').join("")+'</div>':'<p class="lgn0">'+T("Отметок пока нет. Их ставит преподаватель после урока.","Hozircha belgilar yoʻq. Ularni oʻqituvchi darsdan keyin qoʻyadi.")+'</p>'))+(isTeacher()?'<div style="height:60px"></div>':nav());syncBack();
+ if(!s&&!SV.k)pullCab();
 }
 /* ===== Кабинет преподавателя: отдельное приложение без студенческих разделов =====
    Группы на сегодня / завтра / послезавтра → тема по Grammar Schedule → ученики «был / не был» */
@@ -703,7 +717,7 @@ function tgg(msg){
 }
 /* ===== Админ: регистрация номеров и доступ (сервер пускает только ADMIN_IDS) ===== */
 let AD={list:null,q:"",err:0,f:{r:"s",name:"",phone:"",teacher:"",group:""},msg:""};
-const admLi=()=>'<button class="li" onclick="adm(1)"><span class="ic2">'+I("cap")+'</span><span>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'<small style="display:block;opacity:.6;font-weight:400;font-size:13px">'+T("Добавить номер, открыть или закрыть доступ","Raqam qoʻshish, ruxsatni ochish yoki yopish")+'</small></span><svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>';
+const admLi=()=>'<button class="li" onclick="adm(1)"><span class="ic2">'+I("cap")+'</span><span>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'<small style="display:block;opacity:.6;font-weight:400;font-size:13px">'+T("Посещаемость, новые номера, доступ","Davomat, yangi raqamlar, ruxsat")+'</small></span><svg class="i chev" viewBox="0 0 24 24" style="margin-left:auto">'+ICONS.chev+'</svg></button>';
 function admExit(){if(isTeacher())tProfile();else{tab="profile";view()}}
 async function admLoad(){const j=await lgApi({action:"alist"},30000);AD.err=!(j&&j.ok);if(j&&j.ok){AD.list=j.list;if(CAB)CAB.teachers=j.teachers}if(tab=="adm")admList()}
 function adm(fresh){
@@ -712,6 +726,7 @@ function adm(fresh){
  '<p class="ey">'+T("Админ","Admin")+'</p><h1>'+T("Ученики и учителя","Oʻquvchilar va oʻqituvchilar")+'</h1>'+AD.msg+
  '<button class="btn" style="margin-top:18px" onclick="admForm()">+ '+T("Добавить номер","Raqam qoʻshish")+'</button>'+
  '<input class="af" style="margin-top:18px" type="search" placeholder="'+T("Поиск: имя, номер, учитель","Qidirish: ism, raqam, oʻqituvchi")+'" value="'+esc(AD.q)+'" oninput="AD.q=this.value;admList()">'+
+ '<p class="lgn0">'+T("Нажмите на имя ученика, чтобы увидеть его посещаемость.","Davomatini koʻrish uchun oʻquvchi ismini bosing.")+'</p>'+
  '<div id="adl"></div><div style="height:60px"></div>';AD.msg="";
  if(fresh||!AD.list){AD.list=null;admLoad()}admList();
 }
@@ -721,7 +736,7 @@ function admList(){const e=$("adl");if(!e)return;
  const all=AD.list.map((x,i)=>[x,i]).filter(x=>hit(x[0])),t=AD.list.filter(x=>x.r=="t").length;
  const sh=all.slice(0,50),st=x=>x.st=="Бывший"?T("бывший","sobiq"):x.st=="Вручную"?T("добавлен вручную","qoʻlda qoʻshilgan"):"";
  e.innerHTML='<p class="lgn0">'+(q?T("Найдено: ","Topildi: ")+all.length:T("Учителей: "+t+" · учеников: "+(AD.list.length-t),"Oʻqituvchilar: "+t+" · oʻquvchilar: "+(AD.list.length-t)))+'</p><div class="lgt">'+
- sh.map(([x,i])=>'<div class="lgr tst'+(x.off?" off":"")+'"><span class="nm"><b>'+esc(x.n||"—")+'</b><small>'+[x.r=="t"?T("Учитель","Oʻqituvchi"):[x.t,x.g].filter(Boolean).map(esc).join(" · "),x.ph?"+"+esc(String(x.ph).split(/,\s*/)[0]):T("нет номера","raqam yoʻq"),x.r=="s"?st(x):"",x.in?T("входил(а)","kirgan"):""].filter(Boolean).join(" · ")+'</small></span>'+
+ sh.map(([x,i])=>'<div class="lgr tst'+(x.off?" off":"")+'"><span class="nm"'+(x.r=="s"?' role="button" style="cursor:pointer" onclick="svOpen('+i+')"':'')+'><b>'+esc(x.n||"—")+(x.r=="s"?' <span style="color:var(--au);font-weight:400">›</span>':'')+'</b><small>'+[x.r=="t"?T("Учитель","Oʻqituvchi"):[x.t,x.g].filter(Boolean).map(esc).join(" · "),x.ph?"+"+esc(String(x.ph).split(/,\s*/)[0]):T("нет номера","raqam yoʻq"),x.r=="s"?st(x):"",x.in?T("входил(а)","kirgan"):""].filter(Boolean).join(" · ")+'</small></span>'+
   '<button class="mk'+(x.off?"":" cl")+'" onclick="admAcc('+i+',this)">'+(x.off?T("Открыть","Ochish"):T("Закрыть","Yopish"))+'</button></div>').join("")+'</div>'+
  (all.length>50?'<p class="lgn0">'+T("Показаны первые 50. Уточните поиск.","Birinchi 50 tasi. Qidiruvni aniqlashtiring.")+'</p>':"");
 }
@@ -817,8 +832,8 @@ function profile(){
  '<div class="sg"><div class="a">'+I("star")+'<b>'+P.xp+'</b><span>'+T("очков","ball")+'</span></div><div class="b">'+I("flame")+'<b>'+P.streak+'</b><span>'+T("дней подряд","kun ketma-ket")+'</span></div><div class="c">'+I("check")+'<b>'+P.solved+'</b><span>'+T("предложений","gap")+'</span></div><div class="d">'+I("test")+'<b>'+acc+'%</b><span>'+T("верно","toʻgʻri")+'</span></div></div>'+
  '<div class="lvc"><div class="row"><b>'+T("Ступень ","Bosqich ")+lv.l+'</b><span>'+lv.cur+' / '+lv.need+T(" очков"," ball")+'</span></div><div class="bar"><i style="width:'+Math.round(lv.cur/lv.need*100)+'%"></i></div><small>'+T("Ступень растёт за упражнения. До следующей: "+(lv.need-lv.cur)+" очков","Bosqich mashqlar bilan oʻsadi. Keyingisigacha: "+(lv.need-lv.cur)+" ball")+'</small></div>'+
  (isAdmin()?'<h2>'+T("Админ","Admin")+'</h2><div class="ls">'+admLi()+'</div>':'')+
- (CAB&&CAB.student||P.teacher?'<h2>'+T("Моя учёба","Oʻqishim")+'</h2><div class="ls">'+
-  (CAB&&CAB.student?li("myLessons()","cal",T("Мои занятия","Darslarim"),CAB.student.to?T("осталось "+CAB.student.left,"qoldi "+CAB.student.left):undefined):'')+
+ (stu()||P.teacher?'<h2>'+T("Моя учёба","Oʻqishim")+'</h2><div class="ls">'+
+  (stu()?li("myOpen()","cal",T("Мои занятия","Darslarim"),stu().demo?"ДЕМО":stu().to?T("осталось "+stu().left,"qoldi "+stu().left):undefined):'')+
   (P.teacher?li("toTeacher()","cap",isAdmin()?T("Режим преподавателя","Oʻqituvchi rejimi"):T("Мои группы","Guruhlarim")):'')+'</div>':'')+
  '<h2>'+T("Сообщество","Hamjamiyat")+'</h2><div class="ls">'+
  li("league()","star",T("Лига недели","Hafta ligasi"),LG&&LG.me.rank?T(LG.me.rank+" место",LG.me.rank+"-oʻrin"):"—")+
