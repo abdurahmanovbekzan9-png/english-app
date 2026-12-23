@@ -23,7 +23,7 @@
  * и поставит триггер) → новая версия развертывания.
  */
 
-var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "alist", "aadd", "aaccess"];
+var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "alist", "aadd", "aaccess", "astud"];
 var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
@@ -248,7 +248,7 @@ function handleCabinet(d) {
     else if (d.action == "tgroups") out = cabGroups_(u, d);
     else if (d.action == "tmark") out = cabMark_(u, d);
     else if (d.action == "tlesson") out = cabLesson_(u, d);
-    else if (d.action.charAt(0) == "a") out = isAdmin_(u.id) ? (d.action == "alist" ? admList_() : d.action == "aadd" ? admAdd_(u, d) : admAccess_(u, d)) : { ok: false, reason: "not_admin" };
+    else if (d.action.charAt(0) == "a") out = isAdmin_(u.id) ? (d.action == "alist" ? admList_() : d.action == "aadd" ? admAdd_(u, d) : d.action == "astud" ? admStud_(d) : admAccess_(u, d)) : { ok: false, reason: "not_admin" };
     else out = { ok: false, reason: "action" };
   } catch (err) { console.error("cabinet: " + err); out = { ok: false, reason: "error" }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -270,17 +270,21 @@ function cabMe_(u) {
   var data = sh ? sh.getDataRange().getValues() : [], row = null;
   for (var r = 1; r < data.length; r++) if (String(data[r][10]) == u.id && !closed_(data[r][15])) { row = data[r]; break; }
   var t = teacherById_(u.id), adm = isAdmin_(u.id) ? { admin: 1, teachers: teacherNames_() } : {};
-  if (!row) return Object.assign({ ok: true, student: null, teacher: t ? t.name : "" }, adm);
+  return Object.assign({ ok: true, teacher: t ? t.name : "", student: row ? studentView_(row) : null }, adm);
+}
+
+/** Экран «Мои занятия»: оплата, уроки и посещаемость по строке листа «Студенты». */
+function studentView_(row) {
   var from = sdate_(row[7]), to = sdate_(row[8]), today = today_(), cid = String(row[9]);
   var att = attSheet_().getDataRange().getValues().slice(1).filter(function (a) { return String(a[3]) == cid; })
     .map(function (a) { return { d: sdate_(a[0]), ok: Number(a[5]) ? 1 : 0 }; });
   var inP = att.filter(function (a) { return from && a.d >= from && a.d < to; });
   var last = to ? addDays_(to, -1) : "";
-  return Object.assign({ ok: true, teacher: t ? t.name : "" }, adm, { student: {
+  return {
     former: String(row[13]) == ST_FORMER ? 1 : 0, name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
     total: lessonDays_(from, last), passed: lessonDays_(from, today < last ? today : last), left: lessonDays_(today > from ? addDays_(today, 1) : from, last),
     came: inP.filter(function (a) { return a.ok; }).length, missed: inP.filter(function (a) { return !a.ok; }).length,
-    recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) } });
+    recent: att.sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 12) };
 }
 
 /** Тип урока: онлайн (этап amoCRM «Online…» или слово «онлайн» во времени), индив (1 ученик), иначе группа. */
@@ -395,10 +399,20 @@ function admList_() {
   var sh = book_().getSheetByName(STUDENTS_SHEET);
   (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) {
     if (!String(r[0]).trim() && !String(r[1]).trim()) return;
-    out.push({ r: "s", k: String(r[9]).trim() || "ph:" + String(r[1]).split(/,\s*/)[0], n: String(r[0]), ph: String(r[1]), t: String(r[3]), g: String(r[4]),
+    out.push({ r: "s", k: studKey_(r), n: String(r[0]), ph: String(r[1]), t: String(r[3]), g: String(r[4]),
       st: String(r[13] || ""), in: r[10] ? 1 : 0, off: closed_(r[15]) ? 1 : 0 });
   });
   return { ok: true, list: out, teachers: teacherNames_() };
+}
+
+/** Ключ ученика: id контакта amoCRM или «m-…», а без них — первый номер. */
+function studKey_(r) { return String(r[9]).trim() || "ph:" + String(r[1]).split(/,\s*/)[0]; }
+
+/** Админ смотрит «Мои занятия» любого ученика. Только чтение. */
+function admStud_(d) {
+  var key = String(d.key || ""), sh = book_().getSheetByName(STUDENTS_SHEET);
+  var row = key && sh ? sh.getDataRange().getValues().slice(1).filter(function (r) { return studKey_(r) == key; })[0] : null;
+  return row ? { ok: true, student: studentView_(row) } : { ok: false, reason: "not_found" };
 }
 
 /** Кто уже есть с этим номером (учитель или ученик). */
@@ -459,8 +473,7 @@ function admAccess_(u, d) {
     } else {
       var sh = book_().getSheetByName(STUDENTS_SHEET), data = sh ? sh.getDataRange().getValues() : [], row = -1, W = STUDENTS_HEAD.length;
       for (var r = 1; r < data.length; r++) {
-        var k = String(data[r][9]).trim() || "ph:" + String(data[r][1]).split(/,\s*/)[0];
-        if (k == key) { row = r; break; }
+        if (studKey_(data[r]) == key) { row = r; break; }
       }
       if (row < 0) return { ok: false, reason: "not_found" };
       if (sh.getRange(1, W).getValue() != STUDENTS_HEAD[W - 1]) sh.getRange(1, W).setValue(STUDENTS_HEAD[W - 1]).setFontWeight("bold");
