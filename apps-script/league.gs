@@ -3,7 +3,7 @@
  * Что делает:
  *  • Лига недели — общий рейтинг всех учеников по XP, набранным с понедельника (по Ташкенту).
  *    Топ-3 получают значок в приложении. Имена показываются как «Имя Ф.».
- *  • Награда — бесплатный Speaking club за 500 XP. Заявка пишется на лист «Награды»
+ *  • Награда — бесплатный Speaking club за 500 XP (сейчас выключена, см. REWARD_ON). Заявка пишется на лист «Награды»
  *    и приходит в тот же Telegram-чат, что и заявки (LEADS_CHAT_ID).
  *  • Speaking club — расписание берётся с листа «Speaking club» (его заполняет менеджер),
  *    записи пишутся на лист «Speaking club — записи».
@@ -17,6 +17,7 @@
  */
 
 var LEAGUE_ACTIONS = ["xp", "league", "redeem", "nps", "sc", "scbook"];
+var REWARD_ON = false;          // награда за XP временно выключена. Вернуть: true здесь и SHOW_REWARD=true в index.html
 var REWARD_XP = 500;            // сколько стоит бесплатный Speaking club
 var XP_FIRST_MAX = 5000;        // сколько XP принимаем при первой синхронизации (то, что набрано до лиги)
 var XP_HOUR_MAX = 1500;         // больше этого за час не засчитываем (защита от накрутки)
@@ -143,6 +144,7 @@ function leagueTop_(u) {
 
 /* ---------- Награда: бесплатный Speaking club за 500 XP ---------- */
 function leagueRedeem_(u, d) {
+  if (!REWARD_ON) return { ok: false, reason: "off" };   // XP не списываются
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   var slotTxt = "";
   try {

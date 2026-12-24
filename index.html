@@ -665,6 +665,7 @@ function home(){
 }
 /* ===== Лига недели, награды за XP, Speaking club, опрос, «Приведи друга» (сервер: apps-script/league.gs) ===== */
 const BOT_LINK="https://t.me/orientenglish_bot";
+const SHOW_REWARD=false;   // бесплатный Speaking club за XP. Вернуть: true здесь и REWARD_ON=true в league.gs
 let LG=null,xpT=0;try{LG=JSON.parse(localStorage.getItem("lg_"+U.id)||"null")}catch(e){}
 const initD=()=>(tg&&tg.initData)||"";
 async function lgApi(body,ms){if(!API_URL||!initD())return null;body.init=initD();
@@ -684,8 +685,8 @@ function league(){
  (LG&&LG.top.length?'<div class="lgt">'+LG.top.map((x,i)=>'<div class="lgr'+(x.me?" me":"")+'"><span class="rk'+(i<3?" au":"")+'">'+(i<3?ROM[i]:i+1)+'</span><b>'+esc(x.n)+(x.me?' <em>'+T("вы","siz")+'</em>':'')+'</b><span>'+x.w+' XP</span></div>').join("")+'</div>':
   '<p class="lgn0">'+(LG?T("На этой неделе ещё никто не набрал XP. Будьте первым.","Bu hafta hali hech kim XP toʻplamadi. Birinchi boʻling."):(initD()?T("Загружаем рейтинг…","Reyting yuklanmoqda…"):T("Рейтинг доступен, когда приложение открыто из Telegram.","Reyting ilova Telegram orqali ochilganda ishlaydi.")))+'</p>')+
  '<p class="lgn0">'+T("Тройка лидеров недели получает значок. Новая неделя начинается в понедельник.","Hafta yetakchilari uchligi nishon oladi. Yangi hafta dushanba kuni boshlanadi.")+'</p>'+
- '<h2>'+T("Награда","Mukofot")+'</h2><div class="lvc" style="margin-top:0"><div class="row"><b>'+T("Бесплатный Speaking club","Bepul Speaking club")+'</b><span>'+pr+' XP</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><small>'+T("Ваш баланс: "+bal+" XP","Balansingiz: "+bal+" XP")+(bal<pr?T(" · осталось "+(pr-bal)+" XP"," · yana "+(pr-bal)+" XP"):"")+'</small></div>'+
- '<button class="btn" style="margin-top:16px" '+(bal>=pr?'':'disabled')+' onclick="sc(1)">'+T("Получить за "+pr+" XP",pr+" XP evaziga olish")+'</button>'+
+ (SHOW_REWARD?'<h2>'+T("Награда","Mukofot")+'</h2><div class="lvc" style="margin-top:0"><div class="row"><b>'+T("Бесплатный Speaking club","Bepul Speaking club")+'</b><span>'+pr+' XP</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><small>'+T("Ваш баланс: "+bal+" XP","Balansingiz: "+bal+" XP")+(bal<pr?T(" · осталось "+(pr-bal)+" XP"," · yana "+(pr-bal)+" XP"):"")+'</small></div>'+
+ '<button class="btn" style="margin-top:16px" '+(bal>=pr?'':'disabled')+' onclick="sc(1)">'+T("Получить за "+pr+" XP",pr+" XP evaziga olish")+'</button>':'')+
  '<p class="lgn0">'+T("XP начисляются за упражнения: +10 за каждое верное предложение в Word Order и за повторение слов.","XP mashqlar uchun beriladi: Word Order’dagi har bir toʻgʻri gap uchun +10 va soʻzlarni takrorlash uchun.")+'</p>'+nav();
  pullLeagueOnce();
 }
@@ -693,7 +694,7 @@ let lgBusy=0;function pullLeagueOnce(){if(lgBusy)return;lgBusy=1;pullLeague().fi
 /* Speaking club: список занятий. useXp=1 — запись за 500 XP (награда) */
 let SC=null,SCX=0;
 async function sc(useXp){
- SCX=useXp?1:0;tab="sc";scr();const j=await lgApi({action:"sc"});SC=j&&j.ok?j.list:[];if(tab=="sc")scr();
+ SCX=useXp&&SHOW_REWARD?1:0;tab="sc";scr();const j=await lgApi({action:"sc"});SC=j&&j.ok?j.list:[];if(tab=="sc")scr();
 }
 function scr(msg){
  const bal=LG?LG.me.balance:0,pr=(LG&&LG.price)||500;
@@ -711,7 +712,7 @@ async function scGo(key){
  const j=await lgApi(SCX?{action:"redeem",item:"speaking",slot:key}:{action:"scbook",slot:key});
  if(j&&j.ok){hap("ok");if(SCX){P.redeemed=(P.redeemed||0)+1;saveP()}pullLeagueOnce();const r=await lgApi({action:"sc"});SC=r&&r.ok?r.list:SC;
   scr('<div class="msg ok">'+(SCX?T("Готово! "+((LG&&LG.price)||500)+" XP списаны. Менеджер напишет вам в Telegram.","Tayyor! "+((LG&&LG.price)||500)+" XP yechildi. Menejer Telegram’da yozadi."):T("Вы записаны. Ждём вас на занятии.","Siz yozildingiz. Mashgʻulotda kutamiz."))+'</div>')}
- else{hap("err");const R={balance:T("Недостаточно XP.","XP yetarli emas."),full:T("Мест уже нет.","Joy qolmadi."),already:T("Вы уже записаны.","Siz allaqachon yozilgansiz."),not_student:T("Награды за XP только для студентов Orient English Express. Войдите по номеру телефона, и награда станет доступна.","XP uchun mukofotlar faqat Orient English Express oʻquvchilari uchun. Telefon raqamingiz orqali kiring, shunda mukofot ochiladi.")+'<button class="btn" style="margin-top:12px" onclick="studentLogin()">'+T("Войти по номеру","Raqam orqali kirish")+'</button>'};
+ else{hap("err");const R={balance:T("Недостаточно XP.","XP yetarli emas."),full:T("Мест уже нет.","Joy qolmadi."),already:T("Вы уже записаны.","Siz allaqachon yozilgansiz."),not_student:T("Запись доступна только студентам Orient English Express. Войдите по номеру телефона.","Yozilish faqat Orient English Express oʻquvchilari uchun. Telefon raqamingiz orqali kiring.")+'<button class="btn" style="margin-top:12px" onclick="studentLogin()">'+T("Войти по номеру","Raqam orqali kirish")+'</button>'};
   scr('<div class="msg bad">'+((j&&R[j.reason])||T("Не получилось отправить. Проверьте интернет и попробуйте ещё раз.","Yuborib boʻlmadi. Internetni tekshirib, qayta urinib koʻring."))+'</div>')}
 }
 /* Приведи друга */
