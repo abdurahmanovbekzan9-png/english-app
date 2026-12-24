@@ -37,7 +37,7 @@ var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
 var TEACHERS_SHEET = "Учителя", ATT_SHEET = "Посещаемость", LESSONS_SHEET = "Уроки";
-var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход", "Telegram", "Статус", "Ушёл", "Доступ"];
+var STUDENTS_HEAD = ["Имя", "Телефон", "Этап", "Учитель", "Время", "Курс", "Язык", "Оплачено с", "Оплачено до", "amo контакт", "Telegram ID", "Вход", "Telegram", "Статус", "Ушёл", "Доступ", "Сейчас учится"];
 var ACCESS_CLOSED = "закрыт";   // колонка «Доступ»: «закрыт» — человек не входит в бота и приложение (строка остаётся в базе)
 var ST_MANUAL = "Вручную";      // ученик добавлен админом в приложении (id «m-…»), а не из amoCRM
 var ST_ACTIVE = "Учится", ST_FORMER = "Бывший";
@@ -165,7 +165,10 @@ function syncStudents() {
     rows.push(x);
   });
   var formerN = rows.length - activeN;
-  rows.sort(function (a, b) { return (a[13] == ST_ACTIVE ? 0 : 1) - (b[13] == ST_ACTIVE ? 0 : 1) || String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
+  // «Сейчас учится»: то же правило, что в группах учителя (оплата действует или закончилась ≤ 3 дней назад / продлена).
+  // Колонка «Статус» = только этап в amoCRM («Учится» там у всех, кто когда-либо был студентом), поэтому смотреть надо сюда.
+  var nowN = markNow_(rows);
+  rows.sort(function (a, b) { return (a[16] ? 0 : 1) - (b[16] ? 0 : 1) || (a[13] == ST_ACTIVE ? 0 : 1) - (b[13] == ST_ACTIVE ? 0 : 1) || String(a[3]).localeCompare(String(b[3])) || String(a[4]).localeCompare(String(b[4])) || String(a[0]).localeCompare(String(b[0])); });
 
   // Сначала записываем новый список, потом стираем только лишние строки ниже (если были дубли)
   sh.getRange(1, 1, 1, W).setValues([STUDENTS_HEAD]).setFontWeight("bold");
@@ -173,7 +176,7 @@ function syncStudents() {
   var extra = sh.getLastRow() - rows.length - 1;
   if (extra > 0) sh.getRange(rows.length + 2, 1, extra, W).clearContent();
   } finally { lock.releaseLock(); }
-  PropertiesService.getScriptProperties().setProperty("STUDENTS_SYNC", new Date().toISOString() + " · " + activeN + " (бывших " + formerN + ")");
+  PropertiesService.getScriptProperties().setProperty("STUDENTS_SYNC", new Date().toISOString() + " · " + activeN + " (бывших " + formerN + ", сейчас учатся " + nowN + ")");
   console.log("Студентов: " + activeN + ", бывших: " + formerN + " (сделок " + leads.length + ", с учителем " + rows.filter(function (r) { return r[13] == ST_ACTIVE && r[3]; }).length + "), " + Math.round((Date.now() - t0) / 1000) + " сек");
 }
 
@@ -368,11 +371,23 @@ function rowInGroup_(r, came, start, fin, today) {
   if (String(r[13]) == ST_FORMER && !to) return null;   // бывший без даты оплаты — не показываем
   return inGroup_(to, came[id], start, fin[id], today);
 }
-/** Строки учителя (лист «Студенты» + демо), сгруппированные по времени. */
+/** Заполняет колонку «Сейчас учится» (индекс 16): «да», «проверить оплату» или пусто. Возвращает, сколько учится. */
+function markNow_(rows) {
+  var today = today_(), came = lastCame_(), fin = {}, n = 0, low = function (v) { return String(v || "").trim().toLowerCase(); };
+  finSheet_().getDataRange().getValues().slice(1).forEach(function (r) { var k = low(r[2]); (fin[k] = fin[k] || {})[String(r[0])] = sdate_(r[4]); });
+  rows.forEach(function (r) {
+    var tk = low(r[3]), chk = rowInGroup_(r, came, null, fin[tk] || {}, today);
+    if (!tk && !sdate_(r[8])) chk = null;   // без учителя и без даты оплаты — прошлые ученики (как в списке админа)
+    r[16] = chk === null ? "" : chk ? "проверить оплату" : "да";
+    if (chk !== null) n++;
+  });
+  return n;
+}
+/** Строки учителя (лист «Студенты»), сгруппированные по времени. Демо-группа больше не показывается (24.12.2026: ДЕМО-ученики выглядели как лишние). */
 function teacherGroups_(t, start) {
   var today = today_(), came = lastCame_(), fin = finished_(t);
   if (start == null) start = teacherStart_(t, false);
-  var sh = book_().getSheetByName(STUDENTS_SHEET), data = (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_());
+  var sh = book_().getSheetByName(STUDENTS_SHEET), data = (sh ? sh.getDataRange().getValues().slice(1) : []);
   var g = {};
   data.forEach(function (r) {
     if (String(r[3]).trim().toLowerCase() != t.name.toLowerCase()) return;
@@ -447,7 +462,7 @@ function cabMark_(u, d) {
   var marks = d.marks || {}, ids = Object.keys(marks);
   if (!ids.length) return { ok: false, reason: "empty" };
   var sh = book_().getSheetByName(STUDENTS_SHEET), names = {};
-  (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_()).forEach(function (r) { if (String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) names[String(r[9])] = String(r[0]); });
+  (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) { if (String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) names[String(r[9])] = String(r[0]); });
   ids = ids.filter(function (id) { return names[id] != null; });   // только ученики этого учителя
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -464,7 +479,7 @@ function cabFinish_(u, d, cont) {
   var t = teacherById_(u.id);
   if (!t) return { ok: false, reason: "not_teacher" };
   var id = String(d.id || ""), row = null, sh = book_().getSheetByName(STUDENTS_SHEET);
-  (sh ? sh.getDataRange().getValues().slice(1) : []).concat(demoRows_()).forEach(function (r) {
+  (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) {
     if (String(r[9]) == id && String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) row = r;
   });
   if (!id || !row) return { ok: false, reason: "student" };
@@ -553,7 +568,7 @@ function admAdd_(u, d) {
     if (!group) return { ok: false, reason: "group" };
     var sh = studentsSheetForSync_(), W = STUDENTS_HEAD.length, id = "m-" + Date.now();
     if (sh.getRange(1, W).getValue() != STUDENTS_HEAD[W - 1]) sh.getRange(1, 1, 1, W).setValues([STUDENTS_HEAD]).setFontWeight("bold");
-    var row = [cell_(name), phone, "Добавлен вручную", tn, cell_(group), "", "", "", "", id, "", "", "", ST_MANUAL, "", ""];
+    var row = [cell_(name), phone, "Добавлен вручную", tn, cell_(group), "", "", "", "", id, "", "", "", ST_MANUAL, "", "", "да"];
     sh.getRange(sh.getLastRow() + 1, 1, 1, W).setNumberFormat("@").setValues([row]);
     console.log("Админ " + u.id + " добавил ученика " + id);
     return { ok: true, key: id };
@@ -579,8 +594,9 @@ function admAccess_(u, d) {
         if (studKey_(data[r]) == key) { row = r; break; }
       }
       if (row < 0) return { ok: false, reason: "not_found" };
-      if (sh.getRange(1, W).getValue() != STUDENTS_HEAD[W - 1]) sh.getRange(1, W).setValue(STUDENTS_HEAD[W - 1]).setFontWeight("bold");
-      sh.getRange(row + 1, W).setValue(off ? ACCESS_CLOSED : "");
+      var AC = 16;   // колонка «Доступ» (P); после неё — «Сейчас учится»
+      if (sh.getRange(1, AC).getValue() != STUDENTS_HEAD[AC - 1]) sh.getRange(1, AC).setValue(STUDENTS_HEAD[AC - 1]).setFontWeight("bold");
+      sh.getRange(row + 1, AC).setValue(off ? ACCESS_CLOSED : "");
       tg = String(data[row][10] || "");
     }
   } finally { lock.releaseLock(); }
