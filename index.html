@@ -501,6 +501,7 @@ html.dk .scene .wm{background-image:url(img/word-light.png)}
 @media (max-width:350px){.lf h3{font-size:21px}.cont .cover{width:92px;height:127px}.hi{font-size:26px}.wl h1{font-size:35px}.wm{width:128px;height:18px}.go1 h2{font-size:24px}.week .wd i{width:28px;height:28px}}
 </style></head><body><div id="app"></div><div id="ov"></div>
 <script src="books.js?v=20261118"></script>
+<script src="audio/index.js?v=20261224"></script>
 <script>
 const SHOW_NEWS=false; /* блок новостей на главной: true — показать снова (посты из Telegram-канала, файл news.gs) */
 const API_URL="https://script.google.com/macros/s/AKfycbyzSfQkHh78EeNQYFWISRYqnAVc3moQL1ZwyQQPWGIuBoOI8rDGPsTRwjGynekOxTFO/exec"; /* ссылка Google Apps Script для записи результатов (появится на следующем шаге) */
@@ -1228,7 +1229,14 @@ const bk=id=>(window.BOOKS||[]).find(b=>b.id==id), bd=b=>(BP.done[b.id]||[]).len
 /* ===== Книги: чтение как в EWA — вся глава на одном экране, перевод слова и абзаца, озвучка, размер текста ===== */
 ICONS.pause='<path d="M8 5v14M16 5v14"/>';
 const FS=[20,24,29],canTTS=()=>typeof speechSynthesis!="undefined"&&typeof SpeechSynthesisUtterance!="undefined";
-function rdStop(){RD.play=0;RD.tok=(RD.tok||0)+1;try{canTTS()&&speechSynthesis.cancel()}catch(e){}}
+/* Записанный голос (папка audio/, создаётся tools/voice/make_audio.py). Если записи нет, читает голос телефона */
+const REC=new Audio(),RW=new Audio(),RWS=new Set(((window.AUDIO||{}).w||"").split(" "));
+REC.preload="none";
+const nWords=p=>(p.match(/[A-Za-z']+/g)||[]).length;
+const recOf=(b,c)=>{const a=window.AUDIO&&AUDIO.ch[b+"-"+c],C=bk(b).ch[c];return a&&a.p.length==C.p.length&&a.p.every((x,k)=>x.length==nWords(C.p[k]))?a:null};
+const canSay=w=>RWS.has(w.toLowerCase())||canTTS();
+const rdClear=()=>document.querySelectorAll(".pg.now,.w.now").forEach(x=>x.classList.remove("now"));
+function rdStop(){RD.play=0;RD.tok=(RD.tok||0)+1;REC.pause();try{canTTS()&&speechSynthesis.cancel()}catch(e){}}
 const bmin=b=>Math.max(1,Math.round(b.ch.reduce((s,c)=>s+c.p.join(" ").split(/\s+/).length,0)/60));
 function books(){
  rdStop();RD.on=0;tab="books";$("ov").innerHTML="";
@@ -1257,7 +1265,7 @@ function read(b,c,i){
  '<h2 class="rh" lang="en">'+esc(C.t)+'</h2>'+(c==0&&!bd(B)?'<p class="rhint">'+T("Нажмите на любое слово, чтобы увидеть перевод.","Tarjimani koʻrish uchun istalgan soʻzni bosing.")+'</p>':'')+
  '<div class="rd" id="rd" lang="en" style="font-size:'+FS[BP.fs]+'px">'+C.p.map((p,k)=>'<div class="pg" id="pg'+k+'"><div class="pp">'+wrapW(p.slice(0,p.lastIndexOf(" ")+1),C.g)+'<span class="nb">'+wrapW(p.slice(p.lastIndexOf(" ")+1),C.g,p.lastIndexOf(" ")+1)+'<button class="ptr" onclick="ptr('+k+')" aria-label="'+T("Перевести абзац","Abzatsni tarjima qilish")+'">'+I("tr")+'</button></span></div><div class="ptx" lang="'+LANG+'" id="ptx'+k+'"></div></div>').join("")+'</div>'+
  '<div class="rend"><h2>'+T("Глава закончилась","Bob tugadi")+'</h2><p>'+T("Короткий тест: "+C.q.length+" "+plu(C.q.length,"вопрос","вопроса","вопросов")+". После него покажем слова, которые вы открывали.","Qisqa test: "+C.q.length+" ta savol. Keyin siz ochgan soʻzlarni koʻrsatamiz.")+'</p><button class="btn" onclick="hap(\'tap\');quiz('+c+')">'+T("Пройти тест","Testni boshlash")+'</button></div>'+
- (canTTS()?'<div class="foot"><div class="inner"><button class="btn sec rpl" id="rpl" onclick="rplay()">'+I("vol")+'<span>'+T("Слушать главу","Bobni tinglash")+'</span></button></div></div>':'');
+ (canTTS()||recOf(b,c)?'<div class="foot"><div class="inner"><button class="btn sec rpl" id="rpl" onclick="rplay()">'+I("vol")+'<span>'+T("Слушать главу","Bobni tinglash")+'</span></button></div></div>':'');
  const el=$("pg"+i);if(i&&el)el.scrollIntoView({block:"start"});else scrollTo(0,0);rbar();
 }
 function rbar(){const r=$("rd"),b=$("rbar");if(!r||!b)return;const max=document.documentElement.scrollHeight-innerHeight;b.style.width=(max>0?Math.min(100,scrollY/max*100):100)+"%"}
@@ -1271,9 +1279,42 @@ async function ptr(k){
  if(RD.b!=b||RD.c!=c||!$("ptx"+k))return;if(t)RD.tr[k]=t;$("ptx"+k).textContent=t||T("Перевод недоступен — проверьте интернет","Tarjima mavjud emas");
 }
 const enVoice=()=>{try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}catch(e){}};
-function sayW(w){try{const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=.85;const v=enVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function sayW(w){
+ const l=w.toLowerCase();
+ if(RWS.has(l)){RW.src="audio/w/"+encodeURIComponent(l)+".mp3";RW.play().catch(e=>{if(e.name!="AbortError")sayTTS(w)});return}
+ sayTTS(w);
+}
+function sayTTS(w){try{const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=.85;const v=enVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function rpBtn(msg){const b=$("rpl");if(!b)return;b.innerHTML=msg?'<span>'+msg+'</span>':I(RD.play?"pause":"vol")+'<span>'+(RD.play?T("Пауза","Pauza"):T("Слушать главу","Bobni tinglash"))+'</span>'}
-function rplay(){hap("tap");if(RD.play){rdStop();rpBtn();document.querySelectorAll(".pg.now,.w.now").forEach(x=>x.classList.remove("now"));return}RD.play=1;rpBtn();rsay(RD.i||0)}
+function rplay(){hap("tap");if(RD.play){rdStop();rpBtn();rdClear();return}RD.play=1;const a=recOf(RD.b,RD.c);if(a){recPlay(a);return}rpBtn();rsay(RD.i||0)}
+/* Глава — один файл. a.p[k][j] — когда звучит слово j абзаца k (сотые доли секунды) */
+function recPlay(a){
+ const key=RD.b+"-"+RD.c,tok=RD.tok=(RD.tok||0)+1,old=RD.at&&RD.at.key==key?RD.at:null,o=old&&$("pg"+old.k),q=o&&o.getBoundingClientRect();
+ /* После паузы продолжаем с того же места, если абзац ещё на экране; иначе с абзаца, который открыт */
+ const from=old&&old.end?0:q&&q.bottom>60&&q.top<innerHeight-90?old.t:RD.i?a.p[RD.i][0]/100:0;
+ const live=()=>tok==RD.tok&&RD.play&&$("rd");
+ const fail=()=>{if(tok!=RD.tok)return;RD.play=0;rdClear();rpBtn(T("Нет звука. Проверьте интернет и нажмите ещё раз","Ovoz yoʻq. Internetni tekshirib, qayta bosing"))};
+ let pk=-1,pw=null;
+ const step=()=>{
+  if(!live())return;
+  const t=REC.currentTime*100+5;let k=a.p.length-1;while(k>0&&a.p[k][0]>t)k--;
+  const m=a.p[k];let j=m.length-1;while(j>0&&m[j]>t)j--;
+  if(!REC.seeking&&REC.readyState>1){
+   RD.at={key,k,t:REC.currentTime};
+   if(k!=pk){pk=k;rdClear();const pg=$("pg"+k);pg.classList.add("now");pg.scrollIntoView({behavior:"smooth",block:"center"})}
+   const w=$("pg"+k).querySelectorAll(".w")[j];if(w!=pw){if(pw)pw.classList.remove("now");if(w)w.classList.add("now");pw=w}
+  }
+  requestAnimationFrame(step);
+ };
+ REC.onloadedmetadata=()=>{if(tok==RD.tok&&from)REC.currentTime=from};
+ REC.onwaiting=()=>{if(live())rpBtn(T("Загружаю…","Yuklanmoqda…"))};
+ REC.onplaying=()=>{if(live())rpBtn()};
+ REC.onended=()=>{if(!live())return;RD.at={key,k:a.p.length-1,end:1};RD.play=0;rdClear();rpBtn()};
+ REC.onerror=fail;
+ rpBtn(T("Загружаю…","Yuklanmoqda…"));RW.pause();
+ REC.src="audio/"+key+".mp3?v="+a.h;
+ REC.play().then(()=>{if(live())requestAnimationFrame(step)}).catch(e=>{if(e.name!="AbortError")fail()});
+}
 function rsay(k){
  document.querySelectorAll(".pg.now,.w.now").forEach(x=>x.classList.remove("now"));
  const C=bk(RD.b).ch[RD.c];if(!RD.play||!$("rd"))return;if(k>=C.p.length){RD.play=0;rpBtn();return}
@@ -1286,7 +1327,7 @@ function rsay(k){
   speechSynthesis.speak(u);
  }catch(e){RD.play=0;rpBtn(T("Озвучка недоступна","Ovoz mavjud emas"))}
 }
-function popx(w,t,d,saved){return '<div class="sheet wpop"><div class="inner"><div class="wh"><b id="pw" lang="en">'+esc(w)+'</b>'+(canTTS()?'<button class="x v" onclick="sayW($(\'pw\').textContent)" aria-label="'+T("Произношение","Talaffuz")+'">'+I("vol")+'</button>':'')+'<button class="x" onclick="$(\'ov\').innerHTML=\'\'" aria-label="'+T("Закрыть","Yopish")+'">'+I("x")+'</button></div><p id="pt">'+esc(t)+'</p><p id="pe" lang="en">'+esc(d||"")+'</p><button class="btn sec" id="ps" '+(saved?"disabled":"")+' onclick="saveWord()">'+(saved?T("Слово сохранено","Soʻz saqlandi"):T("Сохранить слово","Soʻzni saqlash"))+'</button></div></div>'}
+function popx(w,t,d,saved){return '<div class="sheet wpop"><div class="inner"><div class="wh"><b id="pw" lang="en">'+esc(w)+'</b>'+(canSay(w)?'<button class="x v" onclick="sayW($(\'pw\').textContent)" aria-label="'+T("Произношение","Talaffuz")+'">'+I("vol")+'</button>':'')+'<button class="x" onclick="$(\'ov\').innerHTML=\'\'" aria-label="'+T("Закрыть","Yopish")+'">'+I("x")+'</button></div><p id="pt">'+esc(t)+'</p><p id="pe" lang="en">'+esc(d||"")+'</p><button class="btn sec" id="ps" '+(saved?"disabled":"")+' onclick="saveWord()">'+(saved?T("Слово сохранено","Soʻz saqlandi"):T("Сохранить слово","Soʻzni saqlash"))+'</button></div></div>'}
 function seen(w,t,d,ctx){if(!RD.seen||!t)return;const s=RD.seen.find(x=>x.w==w);s?(s.t=t):RD.seen.push({w,t,d,ctx})}
 async function wd(el){
  hap("tap");document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");
@@ -1294,7 +1335,7 @@ async function wd(el){
  PW={w:l,t:g?g[0]:"",d:g?g[1]:"",ctx};
  const sv=()=>W.some(x=>!isSet(x)&&x.w.toLowerCase()==l);
  $("ov").innerHTML=popx(l,g?g[0]:T("Перевожу…","Tarjima qilinmoqda…"),PW.d,sv());
- if(!RD.play&&canTTS())sayW(l);
+ if(!RD.play&&canSay(l))sayW(l);
  if(g){seen(l,g[0],g[1],ctx);return}
  const t=await tr(l);seen(l,t,"",ctx);if(PW.w!=l||!$("pt"))return;PW.t=t;$("pt").textContent=t||T("Перевод недоступен","Tarjima mavjud emas");if(!t)$("ps").disabled=true;
 }
