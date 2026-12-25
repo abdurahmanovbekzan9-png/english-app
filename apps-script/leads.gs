@@ -459,8 +459,11 @@ function sendDiagMsg_(type, uid, lang, slotDate, fmt, code) {
   });
 }
 
-/** Запускается сам каждые 15 минут: отправляет напоминания за день и за 2 часа. */
+/** Запускается сам каждые 15 минут: отправляет напоминания за день и за 2 часа.
+ *  В очереди только выбираем, кому писать, и помечаем «отправляем». Сами сообщения уходят уже вне очереди,
+ *  чтобы запись на диагностику, слова и кабинет не ждали Telegram. */
 function diagReminders() {
+  var list = [];
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
@@ -468,8 +471,8 @@ function diagReminders() {
     if (!sh || sh.getLastRow() < 2) return;
     diagSheet_(book_());
     var rows = sh.getRange(2, 1, sh.getLastRow() - 1, DIAG_HEAD.length).getValues();
-    var now = Date.now(), H = 3600000, sent = 0;
-    for (var i = 0; i < rows.length && sent < 50; i++) {
+    var now = Date.now(), H = 3600000;
+    for (var i = 0; i < rows.length && list.length < 50; i++) {
       var r = rows[i], slot = r[0], uid = String(r[8]).trim(), row = i + 2;
       if (!(slot instanceof Date) || !/^\d+$/.test(uid)) continue;
       if (/отмен|cancel/i.test(String(r[9]))) continue;
@@ -485,14 +488,19 @@ function diagReminders() {
       // за 2 часа: если записались больше чем за 3 часа до диагностики
       else if (!r[14] && left <= 2 * H && t - created > 3 * H) type = "r2";
       if (!type) continue;
-      var res = sendDiagMsg_(type, uid, lang, slot, r[3], code);
-      var mark = (res && res.ok ? "✓ " : "не доставлено ") + Utilities.formatDate(new Date(), "Asia/Tashkent", "dd.MM HH:mm");
-      sh.getRange(row, type == "r24" ? 14 : 15).setValue(mark);
-      sent++;
+      var cell = sh.getRange(row, type == "r24" ? 14 : 15);
+      cell.setValue("отправляем");   // второй запуск уже не возьмёт эту строку
+      list.push({ cell: cell, type: type, uid: uid, lang: lang, slot: slot, fmt: r[3], code: code });
     }
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
+  list.forEach(function (x) {
+    var res = null;
+    try { res = sendDiagMsg_(x.type, x.uid, x.lang, x.slot, x.fmt, x.code); } catch (e) { console.error("diagReminders: " + e); }
+    x.cell.setValue((res && res.ok ? "✓ " : "не доставлено ") + Utilities.formatDate(new Date(), "Asia/Tashkent", "dd.MM HH:mm"));
+  });
 }
 
 /** Включает напоминания: запуск diagReminders каждые 15 минут. Повторный запуск не создаёт дублей. */

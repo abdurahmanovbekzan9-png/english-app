@@ -124,30 +124,57 @@ function doPost(e) {
   const rc = CacheService.getScriptCache(), rk = "rl_" + d.uid, rn = Number(rc.get(rk) || 0);
   if (rn >= 300) return ContentService.createTextOutput("limit");
   rc.put(rk, String(rn + 1), 3600);
+  if (d.action !== "words" && d.action !== "profile") {   // ответ в упражнении: appendRow сам не даёт строкам наложиться, очередь не нужна
+    SS.getSheetByName("Results").appendRow([new Date(), d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.sid, 20), cell_(d.tense, 30), cell_(d.type, 30), cell_(d.lvl, 10), Number(d.ok) ? 1 : 0, cell_(d.answer, 300)]);
+    return ContentService.createTextOutput("ok");
+  }
+  let isNew = false;
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    if (d.action === "words") saveWords(d);
-    else if (d.action === "profile") saveProfile(d);
-    else SS.getSheetByName("Results").appendRow([new Date(), d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.sid, 20), cell_(d.tense, 30), cell_(d.type, 30), cell_(d.lvl, 10), Number(d.ok) ? 1 : 0, cell_(d.answer, 300)]);
+    if (d.action === "words") saveWords(d); else isNew = saveProfile(d);
+    SpreadsheetApp.flush();   // записать в таблицу до того, как пустим следующего
   } finally { lock.releaseLock(); }
+  if (isNew) tellNewProfile_(d);   // сообщение в Telegram — уже вне очереди
   return ContentService.createTextOutput("ok");
 }
+/** Возвращает true, если ученик новый. */
 function saveProfile(d) {
   const sh = SS.getSheetByName("Profiles"), rows = sh.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), rows[i][5]]]); return; }
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), rows[i][5]]]); return false; }
   sh.appendRow([d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), new Date()]);
+  return true;
+}
+function tellNewProfile_(d) {
   const tid = PROP.getProperty("TEACHER_ID");
   if (tid && !(typeof isAdmin_ == "function" && isAdmin_(tid))) send(tid, "🆕 Новый ученик: " + String(d.name || "").slice(0, 80) + " (" + String(d.lvl || "").slice(0, 20) + (d.goal ? ", " + String(d.goal).slice(0, 100) : "") + ")");
 }
+/** Слова ученика. Пишем только его изменившиеся строки: раньше каждый раз переписывался весь лист со словами всех учеников,
+ *  это надолго занимало очередь, а сбой посередине мог стереть чужие слова. */
 function saveWords(d) {
-  const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues();
-  const rest = all.slice(1).filter(r => String(r[0]) !== String(d.uid));
+  const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues(), uid = String(d.uid);
   const list = Array.isArray(d.words) ? d.words.slice(0, WORDS_MAX) : [];   // не больше WORDS_MAX слов у одного ученика
   const mine = list.filter(x => x && x.w).map(x => [d.uid, cell_(x.w, 60), cell_(x.t, 120), Number(x.box) || 0, Number(x.c) || 0, Number(x.x) || 0, cell_(x.added, 40), /^\d{4}-\d\d-\d\d$/.test(x.due) ? "'" + x.due : ""]);   // due — день следующего повторения
-  const w8 = r => { const a = r.slice(0, 8); while (a.length < 8) a.push(""); if (a[7] instanceof Date) a[7] = Utilities.formatDate(a[7], "Asia/Tashkent", "yyyy-MM-dd"); if (/^\d{4}-/.test(a[7])) a[7] = "'" + a[7]; return a; };
-  const head = w8(all[0]); head[7] = "Повторить";
-  const out = [head].concat(rest.map(w8), mine);
-  sh.clearContents(); sh.getRange(1, 1, out.length, 8).setValues(out);
+  if (all[0][7] !== "Повторить") sh.getRange(1, 8).setValue("Повторить");
+
+  // Свои строки, а если их не хватает — пустые (остались от удалённых слов), потом новые внизу
+  const own = [], empty = [];
+  for (let i = 1; i < all.length; i++) { const id = String(all[i][0]); if (id === uid) own.push(i + 1); else if (!id) empty.push(i + 1); }
+  const place = own.slice(0, mine.length).concat(empty.slice(0, Math.max(0, mine.length - own.length)));
+  for (let n = all.length + 1; place.length < mine.length; n++) place.push(n);
+  place.sort((a, b) => a - b);
+
+  const txt = v => v instanceof Date ? Utilities.formatDate(v, "Asia/Tashkent", "yyyy-MM-dd") : String(v == null ? "" : v).replace(/^'/, "");
+  const same = (row, v) => row <= all.length && v.every((x, k) => txt(x) === txt(all[row - 1][k]));
+  const todo = mine.map((v, k) => ({ row: place[k], v: v })).filter(x => !same(x.row, x.v));
+  own.slice(mine.length).forEach(row => todo.push({ row: row, v: ["", "", "", "", "", "", "", ""] }));   // слов стало меньше
+  todo.sort((a, b) => a.row - b.row);
+  const last = todo.length ? todo[todo.length - 1].row : 0;
+  if (last > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), last - sh.getMaxRows());
+  for (let i = 0; i < todo.length;) {   // соседние строки пишем одним куском
+    let j = i + 1; while (j < todo.length && todo[j].row === todo[j - 1].row + 1) j++;
+    sh.getRange(todo[i].row, 1, j - i, 8).setValues(todo.slice(i, j).map(x => x.v));
+    i = j;
+  }
 }
 function doGet(e) {
   const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
