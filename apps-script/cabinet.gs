@@ -45,7 +45,7 @@ var TEACHER_GRACE = 3;       // дней: ученик с закончившей
 var TEACHER_CONT = 7;        // дней: после «Продолжает» или «был» ученик в списке без вопросов
 var CONT_SHEET = "Продолжают";
 var FIN_SHEET = "Закончили";
-var TEACHER_DAYS_AHEAD = 2;  // учитель работает с уроками на сегодня, завтра и послезавтра
+var TEACHER_DAYS_AHEAD = 2;  // тему можно записать на следующий урок: завтра (в субботу — на понедельник). Отметить «был / не был» — только сегодня и за прошлые дни
 // Длительность урока (часы): группа 2, онлайн 1, индив 1 (индив учитель может поменять на 2 в приложении)
 var LESSON_HOURS = { group: 2, online: 1, indiv: 1 };
 
@@ -211,6 +211,22 @@ function finSheet_() { return mkSheet_(FIN_SHEET, ["amo контакт", "Уче
 function closed_(v) { return String(v || "").trim().toLowerCase() == ACCESS_CLOSED; }   // mkSheet_ — из league.gs
 function lessonsSheet_() { return mkSheet_(LESSONS_SHEET, ["Дата урока", "Учитель", "Время группы", "Тип", "Часов", "Тема", "Изменил (Telegram ID)", "Когда"]); }
 function attSheet_() { return mkSheet_(ATT_SHEET, ["Дата урока", "Время группы", "Учитель", "amo контакт", "Ученик", "Был", "Отметил (Telegram ID)", "Когда отмечено"]); }
+/**
+ * Строки листов «Уроки» и «Посещаемость» (без заголовка). Google Таблица сама превращает «19:00» в формат времени,
+ * и сравнение со временем группы не срабатывает — поэтому такие ячейки возвращаем текстом «19:00».
+ */
+function lessonRows_() { return timeRows_(lessonsSheet_(), 2).slice(1); }
+function attRows_() { return timeRows_(attSheet_(), 1).slice(1); }
+function timeRows_(sh, c) {
+  var rg = sh.getDataRange(), v = rg.getValues(), txt = null;
+  v.forEach(function (r, i) {
+    if (!(r[c] instanceof Date)) return;
+    txt = txt || rg.getDisplayValues();
+    var m = String(txt[i][c]).match(/(\d{1,2}):(\d\d)/);
+    r[c] = m ? pad_(Number(m[1])) + ":" + m[2] : String(txt[i][c]);
+  });
+  return v;
+}
 
 /* ---------- Демо-группа (для проверки, к amoCRM не относится) ---------- */
 var DEMO_SHEET = "Демо-группа";
@@ -315,12 +331,12 @@ function cabMe_(u) {
 /** Экран «Мои занятия»: оплата, уроки и посещаемость по строке листа «Студенты». */
 function studentView_(row) {
   var from = sdate_(row[7]), to = sdate_(row[8]), today = today_(), cid = String(row[9]);
-  var att = attSheet_().getDataRange().getValues().slice(1).filter(function (a) { return String(a[3]) == cid; })
+  var att = attRows_().filter(function (a) { return String(a[3]) == cid; })
     .map(function (a) { return { d: sdate_(a[0]), ok: Number(a[5]) ? 1 : 0 }; });
   var inP = att.filter(function (a) { return from && a.d >= from && a.d < to; });
   var last = to ? addDays_(to, -1) : "";
   // Тема последнего урока группы: приложение даёт по ней 5 предложений (lastLesson_ — в daily.gs)
-  var les = typeof lastLesson_ == "function" ? lastLesson_(row, lessonsSheet_().getDataRange().getValues().slice(1), attSheet_().getDataRange().getValues().slice(1)) : null;
+  var les = typeof lastLesson_ == "function" ? lastLesson_(row, lessonRows_(), attRows_()) : null;
   return {
     lesson: les,
     former: String(row[13]) == ST_FORMER ? 1 : 0, name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
@@ -344,7 +360,7 @@ function lessonRange_(time, hours) {
 /** Последнее подтверждение, что ученик учится: отметка «был» или кнопка «Продолжает». { id: "ГГГГ-ММ-ДД" }. */
 function lastCame_() {
   var last = {}, put = function (id, d0) { if (d0 && (!last[id] || d0 > last[id])) last[id] = d0; };
-  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (Number(a[5])) put(String(a[3]), sdate_(a[0])); });
+  attRows_().forEach(function (a) { if (Number(a[5])) put(String(a[3]), sdate_(a[0])); });
   contSheet_().getDataRange().getValues().slice(1).forEach(function (a) { put(String(a[0]), sdate_(a[5])); });
   return last;
 }
@@ -416,25 +432,60 @@ function cabGroups_(u, d) {
     if (!t || t.name.toLowerCase() != nm) { t = { name: hit }; view = 1; }
   }
   if (!t) return { ok: false, reason: "not_teacher" };
-  var date = /^\d{4}-\d\d-\d\d$/.test(String(d.date || "")) ? String(d.date) : today_();
-  var g = teacherGroups_(t, view ? null : teacherStart_(t, true)), marks = {};
-  attSheet_().getDataRange().getValues().slice(1).forEach(function (a) { if (sdate_(a[0]) == date) marks[String(a[3])] = Number(a[5]) ? 1 : 0; });
-  // Уроки учителя: тема на эту дату, тема прошлого урока, выбранная длительность
-  var les = {};
-  lessonsSheet_().getDataRange().getValues().slice(1).forEach(function (r) {
-    if (String(r[1]).trim().toLowerCase() != t.name.toLowerCase()) return;
-    var k = String(r[2]), d0 = sdate_(r[0]), x = les[k] = les[k] || {};
-    if (d0 == date) { x.topic = String(r[5] || ""); if (Number(r[4])) x.h = Number(r[4]); }
-    if (d0 < date && String(r[5]) && (!x.prevD || d0 > x.prevD)) { x.prevD = d0; x.prev = String(r[5]); }
+  var isD = function (x) { return /^\d{4}-\d\d-\d\d$/.test(String(x || "")); }, date = isD(d.date) ? String(d.date) : today_();
+  var g = teacherGroups_(t, view ? null : teacherStart_(t, true)), att = attRows_(), les = lessonRows_(), days = {};
+  // days — сразу несколько дат (вчера, сегодня, завтра): приложение переключает их без ожидания
+  [date].concat(Array.isArray(d.days) ? d.days.filter(isD).slice(0, 3).map(String) : []).forEach(function (x) { if (!days[x]) days[x] = dayGroups_(t, g, x, att, les); });
+  return { ok: true, teacher: t.name, view: view, date: date, groups: days[date], days: days, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
+}
+/** Записать урок (одна строка на дату, учителя и время). topic = null — тему не трогаем. Возвращает тему. */
+function saveLesson_(tname, date, time, type, h, topic, uid) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = lessonsSheet_(), all = lessonRows_(), hit = [];
+    all.forEach(function (r, i) { if (sdate_(r[0]) == date && String(r[2]).trim() == time && low_(r[1]) == low_(tname)) hit.push(i); });
+    if (topic == null) topic = hit.length ? String(all[hit[hit.length - 1]][5] || "") : "";
+    for (var i = hit.length - 1; i > 0; i--) sh.deleteRow(hit[i] + 2);   // раньше из-за формата времени могли появиться повторы
+    var row = hit.length ? hit[0] + 2 : sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 6).setNumberFormat("@");
+    sh.getRange(row, 1, 1, 8).setValues([[date, tname, time, type, h, cell_(topic, 150), uid, new Date()]]);
+    return topic;
+  } finally { lock.releaseLock(); }
+}
+/** Группы учителя на одну дату: ученики, отметки, тема, темы прошлых уроков. g — teacherGroups_, att и lessons — строки листов. */
+function dayGroups_(t, g, date, att, lessons) {
+  var me = low_(t.name), marks = {}, was = {}, les = {}, lists = {}, past = date < today_();
+  att.forEach(function (a) {
+    if (sdate_(a[0]) != date) return;
+    var id = String(a[3]), k = String(a[1]).trim();
+    marks[id] = Number(a[5]) ? 1 : 0;
+    was[id] = { mine: low_(a[2]) == me, k: k, n: String(a[4]) };
+  });
+  Object.keys(g).forEach(function (k) { lists[k] = g[k].slice(); });
+  // Прошедший день показываем таким, каким он был: ученика с тех пор могли перевести в другую группу (admin.gs)
+  if (past) {
+    Object.keys(lists).forEach(function (k) { lists[k] = lists[k].filter(function (x) { var w = was[x.id]; return !w || !w.k || w.mine && w.k == k; }); });
+    Object.keys(was).forEach(function (id) {
+      var w = was[id]; if (!w.mine || !w.k) return;
+      var l = lists[w.k] = lists[w.k] || [];
+      if (!l.some(function (x) { return x.id == id; })) l.push({ id: id, n: w.n, to: "", chk: 0, stage: "", ph: "", tg: "", was: 1 });
+    });
+  }
+  // Уроки учителя: тема на эту дату, темы прошлых уроков (новые первыми), выбранная длительность
+  lessons.forEach(function (r) {
+    if (low_(r[1]) != me) return;
+    var k = String(r[2]).trim(), d0 = sdate_(r[0]), x = les[k] = les[k] || { old: [] }, tp = String(r[5] || "").trim();
+    if (d0 == date) { x.topic = tp; if (Number(r[4])) x.h = Number(r[4]); }
+    if (d0 < date && tp) x.old.push([d0, tp]);
     if (Number(r[4]) && (!x.hD || d0 > x.hD)) { x.hD = d0; x.lastH = Number(r[4]); }
   });
-  var groups = Object.keys(g).map(function (k) {
-    var list = g[k].sort(function (a, b) { return a.n.localeCompare(b.n); }), type = lessonType_(k, list), x = les[k] || {};
+  return Object.keys(lists).filter(function (k) { return lists[k].length; }).map(function (k) {
+    var list = lists[k].sort(function (a, b) { return a.n.localeCompare(b.n); }), type = lessonType_(k, list), x = les[k] || { old: [] };
     var h = type == "indiv" ? (x.h || x.lastH || LESSON_HOURS.indiv) : LESSON_HOURS[type];
-    return { time: k, type: type, h: h, range: lessonRange_(k, h), demo: /ДЕМО/.test(k) ? 1 : 0, topic: x.topic || "", prev: x.prev || "",
-      list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, chk: s.chk, ph: s.ph, tg: s.tg, m: marks[s.id] }; }) };
+    var prevs = x.old.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; }).slice(0, 8).map(function (o) { return o[1]; });
+    return { time: k, type: type, h: h, range: lessonRange_(k, h), demo: /ДЕМО/.test(k) ? 1 : 0, topic: x.topic || "", prev: prevs[0] || "", prevs: prevs,
+      list: list.map(function (s) { return { id: s.id, n: s.n, to: s.to, chk: s.chk, ph: s.ph, tg: s.tg, m: marks[s.id], was: s.was }; }) };
   }).sort(function (a, b) { return (a.range || a.time).localeCompare(b.range || b.time); });
-  return { ok: true, teacher: t.name, view: view, date: date, groups: groups, sync: PropertiesService.getScriptProperties().getProperty("STUDENTS_SYNC") || "" };
 }
 
 /** Тема урока и длительность (для индива) на дату. Одна строка на дату + учителя + время группы. */
@@ -443,19 +494,11 @@ function cabLesson_(u, d) {
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = String(d.date || ""), today = today_(), time = String(d.time || "");
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > addDays_(today, TEACHER_DAYS_AHEAD) || date < addDays_(today, -14)) return { ok: false, reason: "date" };
-  var g = teacherGroups_(t);
-  if (!g[time]) return { ok: false, reason: "group" };   // только свои группы
-  var type = lessonType_(time, g[time]), topic = String(d.topic == null ? "" : d.topic).slice(0, 150);
+  var g = teacherGroups_(t), list = g[time] || date < today && (dayGroups_(t, g, date, attRows_(), lessonRows_()).filter(function (x) { return x.time == time; })[0] || {}).list;
+  if (!list) return { ok: false, reason: "group" };   // только свои группы
+  var type = lessonType_(time, list), topic = String(d.topic == null ? "" : d.topic).replace(/\s+/g, " ").trim().slice(0, 150);
   var h = type == "indiv" ? (Number(d.h) == 2 ? 2 : 1) : LESSON_HOURS[type];
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    var sh = lessonsSheet_(), all = sh.getDataRange().getValues(), row = -1, old = null;
-    for (var r = 1; r < all.length; r++) if (sdate_(all[r][0]) == date && String(all[r][2]) == time && String(all[r][1]).trim().toLowerCase() == t.name.toLowerCase()) { row = r + 1; old = all[r]; break; }
-    if (d.topic == null && old) topic = String(old[5] || "");   // меняли только длительность
-    var vals = [[date, t.name, time, type, h, cell_(topic, 150), u.id, new Date()]];
-    if (row > 0) sh.getRange(row, 1, 1, 8).setValues(vals);
-    else { sh.getRange(sh.getLastRow() + 1, 1, 1, 8).setValues(vals); sh.getRange(sh.getLastRow(), 1).setNumberFormat("@").setValue(date); }
-  } finally { lock.releaseLock(); }
+  topic = saveLesson_(t.name, date, time, type, h, d.topic == null ? null : topic, u.id);
   return { ok: true, topic: topic, h: h, range: lessonRange_(time, h) };
 }
 
@@ -464,18 +507,20 @@ function cabMark_(u, d) {
   var t = teacherById_(u.id);
   if (!t) return { ok: false, reason: "not_teacher" };
   var date = String(d.date || ""), today = today_();
-  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > addDays_(today, TEACHER_DAYS_AHEAD) || date < addDays_(today, -14)) return { ok: false, reason: "date" };
+  if (date > today) return { ok: false, reason: "future" };   // урока ещё не было
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date < addDays_(today, -14)) return { ok: false, reason: "date" };
   var marks = d.marks || {}, ids = Object.keys(marks);
   if (!ids.length) return { ok: false, reason: "empty" };
   var sh = book_().getSheetByName(STUDENTS_SHEET), names = {};
   (sh ? sh.getDataRange().getValues().slice(1) : []).forEach(function (r) { if (String(r[3]).trim().toLowerCase() == t.name.toLowerCase()) names[String(r[9])] = String(r[0]); });
+  attRows_().forEach(function (a) { if (sdate_(a[0]) == date && low_(a[2]) == low_(t.name) && names[String(a[3])] == null) names[String(a[3])] = String(a[4]); });   // был в группе в тот день, потом перевели
   ids = ids.filter(function (id) { return names[id] != null; });   // только ученики этого учителя
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var ash = attSheet_(), all = ash.getDataRange().getValues(), now = new Date();
     for (var r = all.length - 1; r >= 1; r--) if (sdate_(all[r][0]) == date && ids.indexOf(String(all[r][3])) >= 0) ash.deleteRow(r + 1);
     var rows = ids.map(function (id) { return [date, String(d.time || ""), t.name, id, names[id], marks[id] ? 1 : 0, u.id, now]; });
-    if (rows.length) ash.getRange(ash.getLastRow() + 1, 1, rows.length, 8).setValues(rows);
+    if (rows.length) { var at = ash.getLastRow() + 1; ash.getRange(at, 1, rows.length, 5).setNumberFormat("@"); ash.getRange(at, 1, rows.length, 8).setValues(rows); }
   } finally { lock.releaseLock(); }
   return { ok: true, saved: ids.length };
 }
@@ -620,4 +665,26 @@ function admAccess_(u, d) {
   if (tg) CacheService.getScriptCache().remove("mb_" + tg);   // бот и приложение узнают сразу, а не через 10 минут
   console.log("Админ " + u.id + (off ? " закрыл" : " открыл") + " доступ: " + key);
   return { ok: true, off: off };
+}
+
+/** Проверка на настоящей таблице: запустить в редакторе. Записывает урок вымышленного преподавателя, читает и удаляет. */
+function testLessons() {
+  var out = [], tn = "ТЕСТ-" + Date.now(), today = today_(), sh = lessonsSheet_(), ok = function (n, v) { out.push((v ? "✓ " : "✗ ") + n); };
+  var mine = function () { return lessonRows_().filter(function (r) { return r[1] == tn; }); };
+  var fmt = function (s, c) { return s.getDataRange().getValues().slice(1).filter(function (r) { return r[c] instanceof Date; }).length; };
+  out.push("время в формате времени: уроков " + fmt(sh, 2) + ", отметок " + fmt(attSheet_(), 1));
+  ok("все строки читаются текстом", lessonRows_().concat(attRows_()).every(function (r) { return !(r[1] instanceof Date) && !(r[2] instanceof Date); }));
+  try {
+    saveLesson_(tn, today, "19:00", "group", 2, "Проверка 1", "0");
+    ok("тема читается обратно", mine().length == 1 && mine()[0][2] == "19:00" && mine()[0][5] == "Проверка 1");
+    saveLesson_(tn, today, "19:00", "group", 2, "10:00", "0");
+    ok("вторая запись не создаёт повтор", mine().length == 1 && mine()[0][5] == "10:00");
+    ok("тему не теряем при смене длительности", saveLesson_(tn, today, "19:00", "indiv", 1, null, "0") == "10:00");
+    var g = dayGroups_({ name: tn }, { "19:00": [{ id: "x", n: "ТЕСТ", to: "", chk: 0, stage: "", ph: "", tg: "" }] }, today, attRows_(), lessonRows_());
+    ok("группа показывает тему", g.length == 1 && g[0].topic == "10:00");
+  } catch (e) { out.push("✗ " + e); }
+  var v = sh.getDataRange().getValues(); for (var i = v.length - 1; i >= 1; i--) if (v[i][1] == tn) sh.deleteRow(i + 1);
+  ok("после проверки чисто", !mine().length);
+  console.log(out.join("\n"));
+  return out;
 }

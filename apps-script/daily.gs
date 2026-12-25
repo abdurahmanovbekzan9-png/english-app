@@ -165,7 +165,7 @@ function weekText_(lang, name, x) {
 function dailyPlan_(now) {
   now = now || new Date();
   var today = sdate_(now), yday = addDays_(today, -1), subs = subsMap_(), act = lastActive_(), out = [];
-  var lessons = lessonsSheet_().getDataRange().getValues().slice(1), att = attSheet_().getDataRange().getValues().slice(1);
+  var lessons = lessonRows_(), att = attRows_();
   var week = new Date(today + "T00:00:00Z").getUTCDay() == 0 ? weekStats_(now) : {};
   activeStudents_().forEach(function (r) {
     var id = String(r[10]).trim(), s = subs[id] || { name: "", lang: "", off: false };
