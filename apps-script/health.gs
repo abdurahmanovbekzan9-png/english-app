@@ -54,6 +54,7 @@ function healthList_(now) {
     var w = r.result || {}, u = String(w.url || "");
     if (u.indexOf(exec) != 0 || u.indexOf("&b=" + b[0]) < 0) bad("bot_" + b[0], b[2] + " отключён от сервера. Запустите setupBotLang в файле bot");
     else if (Number(w.pending_update_count) > HEALTH_PENDING) bad("bot_" + b[0], b[2] + " не успевает отвечать, ждут ответа сообщений: " + w.pending_update_count);
+    else if (Number(w.pending_update_count) > 0 && Date.now() / 1000 - Number(w.last_error_date || 0) < 1800) bad("bot_" + b[0], b[2] + " не принимает сообщения, Telegram пишет: " + w.last_error_message);
   });
 
   var page = healthGet_(appUrl_(""));

@@ -359,21 +359,25 @@ function sendMoved_(chatId, lang, source) {
 }
 
 /** bot — метка b из адреса webhook («main» или «old»), её ставит setupBotLang и передаёт doPost (файл «Код»). */
+/** Ответ для Telegram. Именно HtmlService: ContentService отвечает перенаправлением (302), Telegram считает это ошибкой
+ *  и присылает то же сообщение снова и снова. */
+function botOk_() { return HtmlService.createHtmlOutput("ok"); }
+
 function handleTelegramUpdate(update, bot) {
   try {
     var keys = botKeys_();
     BOT_NOW = bot == "main" || !keys.old ? "main" : "old";   // без метки — прежний адрес, то есть старый бот
     // Telegram иногда присылает одно и то же сообщение повторно — обрабатываем один раз
     var dc = CacheService.getScriptCache(), uk = "u" + BOT_NOW + update.update_id;   // у каждого бота своя нумерация
-    if (dc.get(uk)) return ContentService.createTextOutput("ok");
-    dc.put(uk, "1", 600);
+    if (dc.get(uk)) return botOk_();
+    dc.put(uk, "1", 21600);
     if (BOT_NOW == "old" && keys.ready) {
       var om = update.message, oq = update.callback_query, keep = oq && /^(dg|rem|rn):/.test(String(oq.data));   // кнопки под уже отправленными сообщениями работают
       if (!keep) {
         var of = (om || oq || {}).from || {}, oc = om ? om.chat : oq && oq.message && oq.message.chat;
         if (oq) tg_("answerCallbackQuery", { callback_query_id: oq.id });
         if (oc && oc.type == "private") sendMoved_(oc.id, botLang_(of.id) || detectLang_(of), /^\/start\s/.test(String(om && om.text)) ? String(om.text).split(/\s+/)[1].replace(/[^\w\-]/g, "").slice(0, 40) : "");
-        return ContentService.createTextOutput("ok");
+        return botOk_();
       }
     }
     var m = update.message;
@@ -430,7 +434,7 @@ function handleTelegramUpdate(update, bot) {
     console.error("bot: " + err + (err && err.stack ? "\n" + err.stack : ""));
     if (typeof noteError_ == "function") noteError_("бот", err);
   }
-  return ContentService.createTextOutput("ok");
+  return botOk_();
 }
 
 /** Запустите вручную после каждого обновления этого файла. */

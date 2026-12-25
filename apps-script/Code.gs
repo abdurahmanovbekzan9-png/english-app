@@ -114,7 +114,7 @@ function doPost(e) {
   if (typeof CABINET_ACTIONS != "undefined" && CABINET_ACTIONS.indexOf(d.action) >= 0) return handleCabinet(d);  // кабинет студента и учителя (файл cabinet)
   if (typeof LEAGUE_ACTIONS != "undefined" && LEAGUE_ACTIONS.indexOf(d.action) >= 0) return handleLeague(d);  // лига, награды, speaking club, опрос (файл league)
   if (d.update_id !== undefined) {   // бот: язык RU/UZ, кнопки записи (файл bot)
-    if (!webhookOk_(e)) return ContentService.createTextOutput("ok");   // подделка: пришло не от Telegram (нет секретного слова)
+    if (!webhookOk_(e)) return HtmlService.createHtmlOutput("ok");   // подделка: пришло не от Telegram (нет секретного слова)
     return handleTelegramUpdate(d, String((e.parameter && e.parameter.b) || ""));   // b: main — @orientenglish_bot, old — старый бот
   }
   const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth");   // без подписи Telegram ничего не пишем
