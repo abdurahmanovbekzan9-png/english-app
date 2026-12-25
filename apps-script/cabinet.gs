@@ -581,7 +581,7 @@ function admAdd_(u, d) {
       if (n.length < 2) { res.push({ i: i, reason: "name" }); return; }
       if (!okPhone(ph)) { res.push({ i: i, reason: "phone" }); return; }
       if ((dup = admFindPhone_(ph))) { res.push({ i: i, reason: "exists", who: dup.who, key: dup.key, role: dup.role }); return; }
-      var row = [cell_(n), ph, "Добавлен вручную", tn, cell_(group), "", "", to ? monthBefore_(to) : "", to, "m-" + (Date.now() + i), "", "", "", ST_MANUAL, "", "", "да"], at = sh.getLastRow() + 1;
+      var row = [cell_(n), ph, "Добавлен вручную", tn, cell_(group), "", "", to ? monthBefore_(to) : "", to, "m-" + (Date.now() + i) + "-" + Math.random().toString(36).slice(2, 6), "", "", "", ST_MANUAL, "", "", "да"], at = sh.getLastRow() + 1;
       sh.getRange(at, 1, 1, W).setNumberFormat("@").setValues([row]);
       row[0] = n; row[4] = group; added.push({ n: at, r: row }); res.push({ i: i, ok: 1, key: row[9] });
     });
