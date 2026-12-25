@@ -51,8 +51,8 @@ function api(m, p) {
   const t = tok(); if (!t) return;
   return UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/" + m, { method: "post", contentType: "application/json", payload: JSON.stringify(p), muteHttpExceptions: true });
 }
-const appKb = () => ({ inline_keyboard: [[{ text: "🎓 Открыть тренажёр", web_app: { url: PROP.getProperty("APP_URL") } }], [{ text: "📞 Записаться на бесплатную диагностику", web_app: { url: PROP.getProperty("APP_URL") + (PROP.getProperty("APP_URL").indexOf("?") < 0 ? "?" : "&") + "lead=1" } }]] });
-const send = (chat, text, kb) => api("sendMessage", { chat_id: chat, text: text, reply_markup: kb });
+const appKb = () => ({ inline_keyboard: [[{ text: "📚 Открыть приложение", web_app: { url: appUrl_("") } }]] });
+const send = (chat, text, kb) => tg_("sendMessage", { chat_id: chat, text: text, reply_markup: kb });   // tg_ (bot.gs): от главного бота, а если его не открывали — от старого
 
 function handleUpdate(u) {
   const c = CacheService.getScriptCache();
@@ -83,20 +83,8 @@ function attendance(uid) {
   return { paid: Number(r[2]) || 0, attended: Number(r[3]) || 0, next: n, note: String(r[5] || "") };
 }
 
-/* ---------- Напоминания (каждый день в 18:00) ---------- */
-function dailyReminders() {
-  const last = {};
-  SS.getSheetByName("Results").getDataRange().getValues().slice(1).forEach(r => { const t = new Date(r[0]).getTime(); if (!last[r[1]] || t > last[r[1]]) last[r[1]] = t; });
-  const today = new Date().setHours(0, 0, 0, 0);
-  SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).forEach(r => {
-    if ((last[r[0]] || 0) < today) { send(r[0], "👋 " + r[1] + ", сегодня вы ещё не занимались. 5 минут практики — и серия продолжается!", appKb()); Utilities.sleep(50); }
-  });
-  const tid = PROP.getProperty("TEACHER_ID");
-  if (tid) {
-    const low = SS.getSheetByName("Attendance").getDataRange().getValues().slice(1).filter(x => x[0] && (Number(x[2]) - Number(x[3])) <= 1).map(x => x[1] + " (" + (Number(x[2]) - Number(x[3])) + ")");
-    if (low.length) send(tid, "⚠️ Мало занятий осталось: " + low.join(", "));
-  }
-}
+/* ---------- Напоминания: теперь в файле daily.gs (dailyStudents). Старый запуск на 18:00 ведёт туда же ---------- */
+function dailyReminders() { return dailyStudents(); }
 function broadcast(text) {
   SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).forEach(r => { send(r[0], text, appKb()); Utilities.sleep(50); });
 }
@@ -127,7 +115,7 @@ function doPost(e) {
   if (typeof LEAGUE_ACTIONS != "undefined" && LEAGUE_ACTIONS.indexOf(d.action) >= 0) return handleLeague(d);  // лига, награды, speaking club, опрос (файл league)
   if (d.update_id !== undefined) {   // бот: язык RU/UZ, кнопки записи (файл bot)
     if (!webhookOk_(e)) return ContentService.createTextOutput("ok");   // подделка: пришло не от Telegram (нет секретного слова)
-    return handleTelegramUpdate(d);
+    return handleTelegramUpdate(d, String((e.parameter && e.parameter.b) || ""));   // b: main — @orientenglish_bot, old — старый бот
   }
   const u = verify(d.init); if (!u) return ContentService.createTextOutput("auth");   // без подписи Telegram ничего не пишем
   d.uid = String(u.id);
@@ -155,9 +143,11 @@ function saveWords(d) {
   const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues();
   const rest = all.slice(1).filter(r => String(r[0]) !== String(d.uid));
   const list = Array.isArray(d.words) ? d.words.slice(0, WORDS_MAX) : [];   // не больше WORDS_MAX слов у одного ученика
-  const mine = list.filter(x => x && x.w).map(x => [d.uid, cell_(x.w, 60), cell_(x.t, 120), Number(x.box) || 0, Number(x.c) || 0, Number(x.x) || 0, cell_(x.added, 40)]);
-  const out = [all[0]].concat(rest, mine);
-  sh.clearContents(); sh.getRange(1, 1, out.length, 7).setValues(out);
+  const mine = list.filter(x => x && x.w).map(x => [d.uid, cell_(x.w, 60), cell_(x.t, 120), Number(x.box) || 0, Number(x.c) || 0, Number(x.x) || 0, cell_(x.added, 40), /^\d{4}-\d\d-\d\d$/.test(x.due) ? "'" + x.due : ""]);   // due — день следующего повторения
+  const w8 = r => { const a = r.slice(0, 8); while (a.length < 8) a.push(""); if (a[7] instanceof Date) a[7] = Utilities.formatDate(a[7], "Asia/Tashkent", "yyyy-MM-dd"); if (/^\d{4}-/.test(a[7])) a[7] = "'" + a[7]; return a; };
+  const head = w8(all[0]); head[7] = "Повторить";
+  const out = [head].concat(rest.map(w8), mine);
+  sh.clearContents(); sh.getRange(1, 1, out.length, 8).setValues(out);
 }
 function doGet(e) {
   const p = e.parameter || {}; let uid = String(p.uid || ""), out = {};
@@ -166,7 +156,7 @@ function doGet(e) {
   const u = verify(p.init); if (!u) return ContentService.createTextOutput(JSON.stringify({ error: "auth" })).setMimeType(ContentService.MimeType.JSON);
   if (typeof isMember_ == "function" && !isMember_(u.id)) return ContentService.createTextOutput(JSON.stringify({ error: "not_student" })).setMimeType(ContentService.MimeType.JSON);
   uid = String(u.id);   // только свои данные: ID берётся из подписи Telegram, а не из адреса
-  if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6] }));
+  if (p.action === "words" && uid) out.words = SS.getSheetByName("Words").getDataRange().getValues().slice(1).filter(r => String(r[0]) === uid).map(r => ({ w: r[1], t: r[2], box: r[3], c: r[4], x: r[5], added: r[6], due: r[7] instanceof Date ? Utilities.formatDate(r[7], "Asia/Tashkent", "yyyy-MM-dd") : String(r[7] || "").replace(/^'/, "") }));
   if (p.action === "profile" && uid) { const r = SS.getSheetByName("Profiles").getDataRange().getValues().slice(1).find(x => String(x[0]) === uid); if (r) out.profile = { name: r[1], lvl: r[3], goal: r[4] }; }
   if (p.action === "attendance" && uid) { const a = attendance(uid); if (a) out.att = a; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);

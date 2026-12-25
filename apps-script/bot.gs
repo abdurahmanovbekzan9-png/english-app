@@ -6,7 +6,9 @@
  * 1. В проекте Apps Script откройте файл bot → удалите весь старый код → вставьте весь этот код.
  * 2. В функции doPost(e) (файл «Код») сообщения Telegram должны идти сюда:
  *      if (d.update_id !== undefined) return handleTelegramUpdate(d);
- * 3. «Свойства скрипта»: BOT_TOKEN — токен бота (уже есть).
+ * 3. «Свойства скрипта»: BOT_TOKEN и APP_BOT_TOKEN — токены двух ботов (уже есть, порядок не важен).
+ *    Главный бот — @orientenglish_bot (MAIN_BOT_USERNAME ниже): он отвечает ученикам и шлёт напоминания.
+ *    Второй, старый бот отвечает «мы переехали» и даёт кнопку в главный. Кто из них кто, setupBotLang узнаёт сам.
  *    Необязательно: APP_URL — адрес Mini App, если он не такой, как ниже в DEFAULT_APP_URL.
  * 4. Новое развёртывание (Управление развёртываниями → карандаш → Версия: «Новая версия» → «Развернуть»).
  * 5. Вверху редактора выберите функцию setupBotLang → «Выполнить» (один раз после обновления).
@@ -29,6 +31,7 @@ var WELCOME_IMG = "https://raw.githubusercontent.com/abdurahmanovbekzan9-png/eng
 var SITE_URL = "https://orientenglish.com/";
 var PHONE = "+998 78 555 08 07";
 var SUBS_SHEET = "Подписчики";
+var MAIN_BOT_USERNAME = "orientenglish_bot";   // главный бот
 
 // ===== Все тексты бота на двух языках (меняйте здесь) =====
 var TXT = {
@@ -49,6 +52,9 @@ var TXT = {
     btnAppShort: "Открыть приложение",
     diagMsg: "📞 Бесплатная диагностика с завучем: 2 минуты, чтобы записаться.",
     btnBook: "Записаться",
+    btnTest: "🎯 Узнать свой уровень",
+    moved: "Мы переехали 🚆\nТеперь книги, упражнения, напоминания и запись на диагностику в новом боте: @{bot}",
+    btnMoved: "Перейти в новый бот",
     chooseLang: "Выберите язык / Tilni tanlang:",
     langSaved: "Готово! Теперь бот и приложение на русском.",
     // Для тех, кто у нас ещё не учится (приложение закрыто, см. MEMBERS_ONLY в students.gs)
@@ -104,6 +110,9 @@ var TXT = {
     btnAppShort: "Ilovani ochish",
     diagMsg: "📞 Oʻquv boʻlimi rahbari bilan bepul diagnostika: yozilish 2 daqiqa oladi.",
     btnBook: "Yozilish",
+    btnTest: "🎯 Darajangizni bilib oling",
+    moved: "Biz koʻchdik 🚆\nEndi kitoblar, mashqlar, eslatmalar va diagnostikaga yozilish yangi botda: @{bot}",
+    btnMoved: "Yangi botga oʻtish",
     chooseLang: "Выберите язык / Tilni tanlang:",
     langSaved: "Tayyor! Endi bot va ilova oʻzbek tilida.",
     welcomeNew: "Bu <b>Orient English Express</b>: 30 kunda ingliz tili.\n\n" +
@@ -162,8 +171,33 @@ function leadUrl_(lang) {
   return u + (u.indexOf("?") < 0 ? "?" : "&") + "lead=1";
 }
 
-function tg_(method, payload) {
-  var token = PropertiesService.getScriptProperties().getProperty("BOT_TOKEN");
+/** Адрес приложения сразу с тестом уровня (для новых людей). */
+function testUrl_(lang) {
+  var u = appUrl_(lang);
+  return u + (u.indexOf("?") < 0 ? "?" : "&") + "test=1";
+}
+
+// ===== Два бота: главный и старый =====
+var BOT_NOW = "";   // какой бот прислал текущее сообщение: "main" или "old"; пусто — отправляем сами (напоминания, заявки)
+
+/** Токены: { main, old }. Какой из двух главный, записывает setupBotLang в свойство MAIN_BOT. */
+function botKeys_() {
+  var p = PropertiesService.getScriptProperties(), m = p.getProperty("MAIN_BOT");
+  if (m != "BOT_TOKEN" && m != "APP_BOT_TOKEN") m = p.getProperty("APP_BOT_TOKEN") ? "APP_BOT_TOKEN" : "BOT_TOKEN";
+  var main = p.getProperty(m) || "", old = p.getProperty(m == "BOT_TOKEN" ? "APP_BOT_TOKEN" : "BOT_TOKEN") || "";
+  return { main: main, old: old == main ? "" : old, ready: !!p.getProperty("MAIN_BOT") };
+}
+/** Бот не может написать человеку, потому что тот его ни разу не открывал. */
+function noChat_(r) { return /chat not found|can't initiate|PEER_ID_INVALID/i.test(String(r && r.description)); }
+
+/** Запрос к Telegram. Отвечаем от того бота, которому написали. Сами пишем от главного,
+ *  а если человек открывал только старого — от старого. */
+function tg_(method, payload, which) {
+  var k = botKeys_(), w = which || BOT_NOW || "main", r = tgRaw_(w == "old" && k.old ? k.old : k.main, method, payload);
+  if (!r.ok && !which && !BOT_NOW && k.old && payload && Number(payload.chat_id) > 0 && noChat_(r)) r = tgRaw_(k.old, method, payload);
+  return r;
+}
+function tgRaw_(token, method, payload) {
   var res = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/" + method, {
     method: "post", contentType: "application/json",
     payload: JSON.stringify(payload || {}), muteHttpExceptions: true
@@ -238,6 +272,7 @@ function mainKeyboard_(lang, member) {
   // Чужим (ещё не учатся у нас): только запись на диагностику, звонок и вход для студентов
   if (!member) return { inline_keyboard: [
     [{ text: tx_(lang, "btnDiag"), web_app: { url: leadUrl_(lang) } }],
+    [{ text: tx_(lang, "btnTest"), web_app: { url: testUrl_(lang) } }],
     [{ text: tx_(lang, "btnCall"), callback_data: "call" }],
     [{ text: tx_(lang, "btnIamStudent"), callback_data: "login" }],
     [{ text: tx_(lang, "btnOtherLang"), callback_data: "lang:" + other }]
@@ -317,12 +352,30 @@ function setChatMenu_(chatId, lang) {
   tg_("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: tx_(lang, "menuBtn"), web_app: { url: appUrl_(lang) } } });
 }
 
-function handleTelegramUpdate(update) {
+/** Старый бот: «мы переехали» и кнопка в главный. Метка из ссылки (?start=insta) сохраняется. */
+function sendMoved_(chatId, lang, source) {
+  tg_("sendMessage", { chat_id: chatId, text: tx_(lang, "moved", { bot: MAIN_BOT_USERNAME }),
+    reply_markup: { inline_keyboard: [[{ text: tx_(lang, "btnMoved"), url: "https://t.me/" + MAIN_BOT_USERNAME + "?start=" + (source || "moved") }]] } });
+}
+
+/** bot — метка b из адреса webhook («main» или «old»), её ставит setupBotLang и передаёт doPost (файл «Код»). */
+function handleTelegramUpdate(update, bot) {
   try {
+    var keys = botKeys_();
+    BOT_NOW = bot == "main" || !keys.old ? "main" : "old";   // без метки — прежний адрес, то есть старый бот
     // Telegram иногда присылает одно и то же сообщение повторно — обрабатываем один раз
-    var dc = CacheService.getScriptCache();
-    if (dc.get("u" + update.update_id)) return ContentService.createTextOutput("ok");
-    dc.put("u" + update.update_id, "1", 600);
+    var dc = CacheService.getScriptCache(), uk = "u" + BOT_NOW + update.update_id;   // у каждого бота своя нумерация
+    if (dc.get(uk)) return ContentService.createTextOutput("ok");
+    dc.put(uk, "1", 600);
+    if (BOT_NOW == "old" && keys.ready) {
+      var om = update.message, oq = update.callback_query, keep = oq && /^(dg|rem|rn):/.test(String(oq.data));   // кнопки под уже отправленными сообщениями работают
+      if (!keep) {
+        var of = (om || oq || {}).from || {}, oc = om ? om.chat : oq && oq.message && oq.message.chat;
+        if (oq) tg_("answerCallbackQuery", { callback_query_id: oq.id });
+        if (oc && oc.type == "private") sendMoved_(oc.id, botLang_(of.id) || detectLang_(of), /^\/start\s/.test(String(om && om.text)) ? String(om.text).split(/\s+/)[1].replace(/[^\w\-]/g, "").slice(0, 40) : "");
+        return ContentService.createTextOutput("ok");
+      }
+    }
     var m = update.message;
     if (m && m.chat && m.chat.type == "private") {
       var from = m.from || {}, chat = m.chat.id;
@@ -358,6 +411,8 @@ function handleTelegramUpdate(update) {
       var chatId = cq.message && cq.message.chat && cq.message.chat.id;
       if (data.indexOf("dg:") == 0) {
         handleDiagCallback_(cq);              // кнопки «Приду» / «Перенести» — в leads.gs
+      } else if (/^(rem|rn):/.test(data) && typeof handleDailyCallback_ == "function") {
+        handleDailyCallback_(cq);             // «Не напоминать», «Хочу продолжить» — в daily.gs
       } else if (data.indexOf("lang:") == 0) {
         var nl = data.slice(5) == "uz" ? "uz" : "ru";
         tg_("answerCallbackQuery", { callback_query_id: cq.id, text: tx_(nl, "langSaved") });
@@ -382,9 +437,23 @@ function setupBotLang() {
   // Секретное слово для адреса бота: без него сообщения считаются подделкой (проверка — webhookOk_ в «Код»)
   var props = PropertiesService.getScriptProperties(), secret = props.getProperty("WEBHOOK_SECRET");
   if (!secret) { secret = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""); props.setProperty("WEBHOOK_SECRET", secret); }
+  // Какой токен от какого бота: спрашиваем у Telegram
+  var found = {}, seen = [];
+  ["BOT_TOKEN", "APP_BOT_TOKEN"].forEach(function (key) {
+    var t = props.getProperty(key); if (!t) return;
+    var me = tgRaw_(t, "getMe", {}), un = me.ok ? String(me.result.username) : "";
+    seen.push(key + " → " + (un ? "@" + un : "токен не работает")); if (un.toLowerCase() == MAIN_BOT_USERNAME) found.main = key;
+  });
+  console.log("Токены: " + (seen.join(", ") || "не заданы"));
+  if (!found.main) {
+    console.log("❗ Нет токена @" + MAIN_BOT_USERNAME + ". Откройте «Настройки проекта» → «Свойства скрипта», вставьте его токен из @BotFather в APP_BOT_TOKEN и запустите setupBotLang ещё раз. Пока ничего не изменено.");
+    return;
+  }
+  props.setProperty("MAIN_BOT", found.main);
   var hook = (props.getProperty("EXEC_URL") || DEFAULT_EXEC_URL) + "?s=" + secret;
   var log = [];
-  log.push(["setWebhook", tg_("setWebhook", { url: hook, allowed_updates: ["message", "callback_query"], drop_pending_updates: true })]);
+  BOT_NOW = "main";
+  log.push(["setWebhook @" + MAIN_BOT_USERNAME, tg_("setWebhook", { url: hook + "&b=main", allowed_updates: ["message", "callback_query"], drop_pending_updates: true })]);
   log.push(["setMyCommands ru", tg_("setMyCommands", { commands: [
     { command: "start", description: "Главное меню" },
     { command: "app", description: "Открыть приложение" },
@@ -408,16 +477,23 @@ function setupBotLang() {
   log.push(["setMyShortDescription uz", tg_("setMyShortDescription", { language_code: "uz", short_description: "30 kunda ingliz tili. Oʻquvchilar uchun ilova va bepul diagnostika." })]);
   log.push(["setMyDescription ru", tg_("setMyDescription", { description:
     "Orient English Express: английский за 30 дней 🇬🇧\n\n" +
-    "📚 Для учеников: книги A1–A2, слова и упражнения прямо в Telegram.\n" +
+    "📚 Для учеников: книги A1–B1, слова и упражнения прямо в Telegram.\n" +
     "📞 Для новых: бесплатная диагностика с завучем. Разберём цель, уровень и график.\n\n" +
     "Нажмите «Старт» 👇" })]);
   log.push(["setMyDescription uz", tg_("setMyDescription", { language_code: "uz", description:
     "Orient English Express: 30 kunda ingliz tili 🇬🇧\n\n" +
-    "📚 Oʻquvchilar uchun: A1–A2 kitoblar, soʻzlar va mashqlar Telegramning oʻzida.\n" +
+    "📚 Oʻquvchilar uchun: A1–B1 kitoblar, soʻzlar va mashqlar Telegramning oʻzida.\n" +
     "📞 Yangilar uchun: oʻquv boʻlimi rahbari bilan bepul diagnostika. Maqsad, daraja va jadvalni aniqlaymiz.\n\n" +
     "«Start» tugmasini bosing 👇" })]);
+  if (botKeys_().old) {   // старый бот: отвечает «мы переехали»
+    log.push(["Старый бот: setWebhook", tg_("setWebhook", { url: hook + "&b=old", allowed_updates: ["message", "callback_query"] }, "old")]);
+    log.push(["Старый бот: описание ru", tg_("setMyDescription", { description: tx_("ru", "moved", { bot: MAIN_BOT_USERNAME }) }, "old")]);
+    log.push(["Старый бот: описание uz", tg_("setMyDescription", { language_code: "uz", description: tx_("uz", "moved", { bot: MAIN_BOT_USERNAME }) }, "old")]);
+  }
+  BOT_NOW = "";
   log.forEach(function (x) { console.log(x[0] + ": " + (x[1].ok ? "OK" : JSON.stringify(x[1]))); });
   setupReminders();   // из leads.gs: включает напоминания о диагностике каждые 15 минут
+  if (typeof setupDaily == "function") setupDaily();   // из daily.gs: вечерние напоминания и продление
 }
 
 function escapeHtml_(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }

@@ -316,7 +316,10 @@ function studentView_(row) {
     .map(function (a) { return { d: sdate_(a[0]), ok: Number(a[5]) ? 1 : 0 }; });
   var inP = att.filter(function (a) { return from && a.d >= from && a.d < to; });
   var last = to ? addDays_(to, -1) : "";
+  // Тема последнего урока группы: приложение даёт по ней 5 предложений (lastLesson_ — в daily.gs)
+  var les = typeof lastLesson_ == "function" ? lastLesson_(row, lessonsSheet_().getDataRange().getValues().slice(1), attSheet_().getDataRange().getValues().slice(1)) : null;
   return {
+    lesson: les,
     former: String(row[13]) == ST_FORMER ? 1 : 0, name: String(row[0]), teach: String(row[3]), time: String(row[4]), course: String(row[5]), from: from, to: to,
     total: lessonDays_(from, last), passed: lessonDays_(from, today < last ? today : last), left: lessonDays_(today > from ? addDays_(today, 1) : from, last),
     came: inP.filter(function (a) { return a.ok; }).length, missed: inP.filter(function (a) { return !a.ok; }).length,
