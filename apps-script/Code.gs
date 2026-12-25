@@ -137,7 +137,7 @@ function saveProfile(d) {
   for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(d.uid)) { sh.getRange(i + 1, 1, 1, 6).setValues([[d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), rows[i][5]]]); return; }
   sh.appendRow([d.uid, cell_(d.name, 80), cell_(d.username, 60), cell_(d.lvl, 20), cell_(d.goal, 100), new Date()]);
   const tid = PROP.getProperty("TEACHER_ID");
-  if (tid) send(tid, "🆕 Новый ученик: " + String(d.name || "").slice(0, 80) + " (" + String(d.lvl || "").slice(0, 20) + (d.goal ? ", " + String(d.goal).slice(0, 100) : "") + ")");
+  if (tid && !(typeof isAdmin_ == "function" && isAdmin_(tid))) send(tid, "🆕 Новый ученик: " + String(d.name || "").slice(0, 80) + " (" + String(d.lvl || "").slice(0, 20) + (d.goal ? ", " + String(d.goal).slice(0, 100) : "") + ")");
 }
 function saveWords(d) {
   const sh = SS.getSheetByName("Words"), all = sh.getDataRange().getValues();

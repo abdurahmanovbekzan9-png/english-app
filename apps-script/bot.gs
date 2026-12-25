@@ -315,7 +315,7 @@ function loginContact_(m, lang) {
     return;
   }
   var phone = normPhone_(c.phone_number);   // normPhone_, loginByPhone_ — students.gs
-  var who = typeof loginByPhone_ == "function" ? loginByPhone_(phone, from.id) : null;
+  var who = typeof loginByPhone_ == "function" ? loginByPhone_(phone, from.id, from) : null;
   if (!who) {
     tg_("sendMessage", { chat_id: chat, parse_mode: "HTML", text: tx_(lang, "loginNo", { num: "+" + phone }),
       reply_markup: { remove_keyboard: true } });

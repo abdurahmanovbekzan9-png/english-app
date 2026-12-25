@@ -32,7 +32,7 @@
  * и поставит триггер) → новая версия развертывания.
  */
 
-var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "tfin", "tcont", "alist", "aadd", "aaccess", "astud", "amove", "aedit", "afin", "acont", "adel"];
+var CABINET_ACTIONS = ["me", "tgroups", "tmark", "tlesson", "tfin", "tcont", "alist", "aadd", "aaccess", "astud", "amove", "aedit", "afin", "acont", "adel", "aact"];
 var SALES_PIPELINE = 8948194;
 var STUDENT_STAGES = [72319798, 82180450, 82180454, 142];
 var CF = { teacher: 799297, time: 799303, course: 799307, lang: 799301, start: 799299 };   // поля «Покупателей»
@@ -258,9 +258,10 @@ function teacherByPhone_(phone, tgId) {
   for (var r = 1; r < data.length; r++) {
     var phones = String(data[r][1]).split(/[,;\/]/).map(normPhone_);
     if (phone && String(data[r][0]).trim() && phones.indexOf(phone) >= 0 && !closed_(data[r][4])) {
+      var was = String(data[r][2] || "").trim();   // прежний Telegram ID: пусто — первый вход
       if (tgId) sh.getRange(r + 1, 3, 1, 2).setValues([[String(tgId), new Date()]]);
       if (!sdate_(data[r][5])) sh.getRange(r + 1, 6).setNumberFormat("@").setValue(today_());
-      return { name: String(data[r][0]).trim() };
+      return { name: String(data[r][0]).trim(), was: was };
     }
   }
   return null;

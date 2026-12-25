@@ -98,12 +98,12 @@ function healthCheck() {
 }
 
 /** Сообщение админам: от главного бота, если не вышло — от старого. */
-function adminSay_(text) {
+function adminSay_(text, extra) {   // extra — кнопки, без звука и т. п.
   var k = botKeys_(), sent = 0;
   String(PropertiesService.getScriptProperties().getProperty("ADMIN_IDS") || "").split(/[,;\s]+/).filter(String).forEach(function (id) {
     [k.main, k.old].some(function (token) {
       if (!token) return false;
-      var r; try { r = tgRaw_(token, "sendMessage", { chat_id: id, text: text }); } catch (e) { r = { ok: false }; }
+      var r; try { r = tgRaw_(token, "sendMessage", Object.assign({ chat_id: id, text: text }, extra || {})); } catch (e) { r = { ok: false }; }
       if (r.ok) sent++;
       return r.ok;
     });

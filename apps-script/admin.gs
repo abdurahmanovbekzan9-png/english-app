@@ -38,7 +38,7 @@ function teacherExact_(v) { return teacherNames_().filter(function (x) { return 
 /* ---------- Запросы ---------- */
 function admAction_(u, d) {
   var f = { alist: function () { return admList_(); }, aadd: admAdd_, astud: function (u, d) { return admStud_(d); }, aaccess: admAccess_,
-            amove: admMove_, aedit: admEdit_, afin: admFin_, acont: admFin_, adel: admDel_ }[d.action];
+            amove: admMove_, aedit: admEdit_, afin: admFin_, acont: admFin_, adel: admDel_, aact: function () { return admActivity_(); } }[d.action];
   return f ? f(u, d) : { ok: false, reason: "action" };
 }
 

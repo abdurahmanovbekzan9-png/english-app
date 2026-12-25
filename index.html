@@ -516,9 +516,11 @@ html.dk .lsn .pb{color:#0F1A1B}.lsn .sl{min-height:48px;padding:0 18px;border-ra
 .lsl{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-height:124px;padding:12px 0;margin:14px 0 18px;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
 .lsl.ok{border-color:var(--ok)}.lsl.bad{border-color:var(--bad)}
 /* Группы преподавателя */
+.lgr.tst:not(.no):not(.off) .nm b{color:var(--t)}
 .tdays{margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))}html.z2 .tdays{gap:6px}html.z2 .tdays .chip{font-size:14px;padding:8px 1px}.tdays .chip{min-height:60px;padding:8px 4px;line-height:1.2}.tdays .chip small{display:block;margin-top:3px;font-size:14px;font-weight:400;opacity:.75}
 .tgc .tst0{margin-top:6px;font-weight:500}.tgc .tst0.ok{color:var(--p)}.tgc .tst0.no{color:var(--bad)}
 .tmiss{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;margin-top:14px;padding:10px 16px;border:0;border-radius:14px;background:var(--badbg);color:var(--t);font:500 16px/1.3 "Golos Text",system-ui,sans-serif;text-align:left;cursor:pointer}.tmiss svg.i{flex:none;width:20px;height:20px}
+.tmiss.act{background:var(--card)}.tmiss.act small{display:block;margin-top:3px;font-size:14px;font-weight:400;color:var(--s)}
 /* Админ: ученики и группы */
 .msg{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--card);font-size:16px;line-height:1.45}.msg.ok{background:var(--okbg);color:var(--t)}.msg.bad{background:var(--badbg);color:var(--t)}.msg.ok .adu{color:var(--p)}.msg+.msg{margin-top:8px}
 .li.r::after,.li.nc::after,.adg::after{display:none!important}
@@ -580,7 +582,7 @@ function szSet(){hap("tap");try{localStorage.setItem("fsz",(szGet()+1)%3)}catch(
 function szApply(){const n=szGet(),c=document.documentElement.classList;c.toggle("z1",n==1);c.toggle("z2",n==2)}
 szApply();
 /* Кнопка «Назад» Telegram */
-function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){admFormBack();return}if(tab=="admmv"){admMvBack();return}if(tab=="admed"){admCard();return}if(tab=="admst"){admCardBack();return}if(tab=="admtp"){adm();return}if(tab=="adm"){admBack();return}if(tab=="my"){myBack();return}if(tab=="ltest"){welcome();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tab=="tgg"&&!TG.view?tLeave():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
+function onBack(){if($("ov").innerHTML){$("ov").innerHTML="";return}if(tab=="admadd"){admFormBack();return}if(tab=="admmv"){admMvBack();return}if(tab=="admed"){admCard();return}if(tab=="admst"){admCardBack();return}if(tab=="admtp"){adm(0,AD.y);return}if(tab=="admact"){actBack();return}if(tab=="adm"){admBack();return}if(tab=="my"){myBack();return}if(tab=="ltest"){welcome();return}try{if(RD.on){bookPage(RD.b);return}}catch(e){}if(isTeacher()){tab=="tall"?tgg():tab=="tgg"&&!TG.view?tLeave():tgr();return}if(tab=="home"&&document.querySelector(".nav"))goWelcome();else{tab="home";view()}}
 function syncBack(){try{if(!tg||!tg.BackButton)return;(tab=="welcome"||(tab=="tg"||tab=="tprof"||tab=="adm"&&!AD.t&&!AD.sel&&!AD.q)&&isTeacher())?tg.BackButton.hide():tg.BackButton.show()}catch(e){}}
 try{tg&&tg.BackButton&&tg.BackButton.onClick(onBack)}catch(e){}
 const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:"guest",first_name:"Гость"};
@@ -644,7 +646,7 @@ async function load(){
   P.verified?(enterStudent(1),recheckStudent()):welcome();}
  else{if(P.role!="student"){const r=await cloudGet("role");if(r=="student"){P.role=r;saveP()}}
   (P.role=="student"||P.reg)?enterStudent(1):welcome();}
- splash(0);if(SHOW_NEWS)pullNews();pullLeagueOnce();const cab=P.verified?pullCab():null;if(cab&&GO=="topic")cab.then(()=>{if(!isTeacher()&&tab=="home"&&!$("ov").innerHTML&&P.reg)planSent()});if(npsDue()&&!wantLead())setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
+ splash(0);if(SHOW_NEWS)pullNews();pullLeagueOnce();const cab=P.verified?pullCab():null;if(cab&&GO=="topic")cab.then(()=>{if(!isTeacher()&&tab=="home"&&!$("ov").innerHTML&&P.reg)planSent()});if(cab&&/^(act|adm)$/.test(GO))cab.then(actLink);if(npsDue()&&!wantLead()&&!/^(act|adm)$/.test(GO))setTimeout(()=>{if(!$("ov").innerHTML&&tab=="home")npsAsk()},4000);
  if(wantLead())lead("book");else if(!P.verified&&!isTeacher()&&(/[?&]test=1/.test(location.search)||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)=="test"))ltest();
  pullW().then(()=>{if($("nw"))words()});
 }
@@ -1035,10 +1037,10 @@ function admSay(kind,html){AD.msg=html?'<div class="msg '+kind+'">'+html+'</div>
 
 /* ---------- Список ---------- */
 /* Открыть раздел: t — сразу группы этого преподавателя */
-function admGo(t){hap("tap");if(!/^adm/.test(tab))AD.from=tab;AD.q="";AD.sel=null;AD.t=t?admKey(t):"";AD.dir=AD.t?1:0;adm()}
+function admGo(t){AD.cb="";hap("tap");if(!/^adm/.test(tab))AD.from=tab;AD.q="";AD.sel=null;AD.t=t?admKey(t):"";AD.dir=AD.t?1:0;adm()}
 function admExit(){if(isTeacher()){AD.from=="tprof"?tProfile():AD.from=="tgg"&&TG.groups&&TG.cur>=0?tgg():tGroups()}else{tab=AD.from=="home"?"home":"profile";view()}}
 /* Назад: отметки → поиск → преподаватель → список преподавателей → откуда пришли */
-function admBack(){if(AD.sel){AD.sel=null;adm(0,window.scrollY)}else if(AD.t&&!AD.dir){AD.t="";adm(0,AD.y0||0)}else if(AD.q){AD.q="";adm()}else admExit()}
+function admBack(){if(AD.sel){AD.sel=null;adm(0,window.scrollY)}else if(AD.t&&admCb()){}else if(AD.t&&!AD.dir){AD.t="";adm(0,AD.y0||0)}else if(AD.q){AD.q="";adm()}else admExit()}
 function adm(fresh,y){
  tab="adm";$("ov").innerHTML="";syncBack();if(!AD.list||fresh||Date.now()-AD.at>120000)setTimeout(admLoad,0);
  const t=AD.list&&AD.t?admTeachers().find(x=>x.k==AD.t):null;if(AD.list&&AD.t&&!t)AD.t="";
@@ -1054,7 +1056,7 @@ function adm(fresh,y){
  admList();window.scrollTo(0,y||0);
 }
 const admSelL=n=>n?T("Перевести: ","Koʻchirish: ")+n:T("Перевести","Koʻchirish");
-function admPickT(k){hap("tap");if(tab=="adm"&&!AD.t)AD.y0=window.scrollY;AD.dir=0;AD.t=k;adm()}
+function admPickT(k){AD.cb="";hap("tap");if(tab=="adm"&&!AD.t)AD.y0=window.scrollY;AD.dir=0;AD.t=k;adm()}
 /* Строка ученика. full — в поиске: ещё преподаватель, время и учится ли сейчас */
 function admRow(x,full){const s=x.r=="s",now=admNow(x),bad=t=>'<span style="color:var(--bad)">'+t+'</span>',sel=AD.sel;
  const inf=[s?"":T("Преподаватель","Oʻqituvchi"),full&&s?admPlace(x):"",full&&s&&!now?T("сейчас не учится","hozir oʻqimaydi"):"",
@@ -1073,7 +1075,8 @@ function admList(){const e=$("adl");if(!e)return;
   e.innerHTML='<p class="lgn0">'+T("Найдено: ","Topildi: ")+all.length+'</p>'+(all.length?'<div class="lgt">'+all.slice(0,50).map(x=>admRow(x,1)).join("")+'</div>':'<button class="btn sec" onclick="admNew(0,1)">'+T("Добавить нового ученика","Yangi oʻquvchi qoʻshish")+'</button>')+(all.length>50?'<p class="lgn0">'+T("Показаны первые 50. Уточните поиск.","Birinchi 50 tasi. Qidiruvni aniqlashtiring.")+'</p>':"");return}
  const ts=admTeachers(),t=ts.find(x=>x.k==AD.t);
  if(!t){   // преподаватели и сколько у них учеников сейчас
-  e.innerHTML='<h2>'+T("Преподаватели","Oʻqituvchilar")+' <small class="tcnt">'+T("учатся сейчас: ","hozir oʻqiydi: ")+AD.list.filter(admNow).length+'</small></h2><div class="lgt">'+
+  const sn=AD.list.filter(admNow),tl=AD.list.filter(x=>x.r=="t");
+  e.innerHTML='<button class="tmiss act" onclick="actGo()"><span>'+T("Активность","Faollik")+'<small>'+T("Вошли: учеников "+sn.filter(x=>x.in).length+" из "+sn.length+", преподавателей "+tl.filter(x=>x.in).length+" из "+tl.length,"Kirgan: oʻquvchilar "+sn.filter(x=>x.in).length+" / "+sn.length+", oʻqituvchilar "+tl.filter(x=>x.in).length+" / "+tl.length)+'</small></span>'+I("chev")+'</button>'+'<h2>'+T("Преподаватели","Oʻqituvchilar")+' <small class="tcnt">'+T("учатся сейчас: ","hozir oʻqiydi: ")+AD.list.filter(admNow).length+'</small></h2><div class="lgt">'+
   ts.map(t=>{const n=Object.keys(t.g).length;return '<div class="lgr tst'+(t.x&&t.x.off?" off":"")+'" role="button" style="cursor:pointer" data-k="'+esc(t.k)+'" onclick="admPickT(this.dataset.k)"><span class="nm"><b>'+esc(t.n)+'</b><small>'+
    [t.c?admCnt(t.c)+(t.k=="-"?"":", "+T(n+" "+plu(n,"группа","группы","групп"),n+" ta guruh")):T("сейчас нет учеников","hozir oʻquvchi yoʻq"),t.x?(t.x.ph?"":T("нет номера","raqam yoʻq")):t.k=="-"?"":T("нет в листе «Учителя»","«Учителя» varagʻida yoʻq")].filter(Boolean).join(" · ")+'</small></span>'+I("chev")+'</div>'}).join("")+'</div>'+
   '<button class="adp" onclick="hap(\'tap\');AD.f.r=\'t\';admForm()">+ '+T("Добавить преподавателя","Oʻqituvchi qoʻshish")+'</button>';return}
@@ -1088,9 +1091,41 @@ function admList(){const e=$("adl");if(!e)return;
  (past?'<p class="lgn0" style="margin-top:20px">'+T("Прошлых учеников: "+past+". Их можно найти через поиск и вернуть в группу.","Avvalgi oʻquvchilar: "+past+". Ularni qidiruv orqali topib, guruhga qaytarish mumkin.")+'</p>':""));
 }
 
+/* ---------- Активность: кто вошёл и кто занимается (сервер: activity.gs) ---------- */
+let AC={d:null,err:0,all:0,st:0,ts:0,at:0,y:0};
+function actGo(){hap("tap");AC.y=window.scrollY;AC.all=AC.st=AC.ts=0;act()}
+function actBack(){AD.t=AD.q="";adm(0,AC.y||0)}
+async function act(){tab="admact";$("ov").innerHTML="";syncBack();window.scrollTo(0,0);AC.err=0;actR();if(AC.d&&Date.now()-AC.at<20000)return;
+ const j=await lgApi({action:"aact"},40000);if(j&&j.ok){AC.d=j;AC.at=Date.now()}else AC.err=1;if(tab=="admact"){const y=window.scrollY;actR();window.scrollTo(0,y)}}
+/* «2026-12-25 13:05» → «сегодня в 13:05», «вчера», «23.12» */
+const actD=d=>{const x=String(d||"").slice(0,10),h=String(d||"").slice(11,16);return !x?"":x==tday(0)?T("сегодня","bugun")+(h?T(" в "+h," "+h):""):x==tday(-1)?T("вчера","kecha")+(h?T(" в "+h," "+h):""):fD(x)};
+function actR(){const d=AC.d,red=t=>'<span style="color:var(--bad)">'+t+'</span>',row=(b,s,btn,go)=>'<div class="lgr tst"><span class="nm"'+(go||"")+'><b>'+b+'</b><small>'+s+'</small></span>'+(btn||"")+'</div>';
+ let h=admTop("hap('tap');actBack()")+'<p class="ey">'+T("Админ","Admin")+'</p><h1>'+T("Активность","Faollik")+'</h1>';
+ if(!d){$("app").innerHTML=h+'<p class="lgn0">'+(AC.err?T("Не получилось загрузить. Проверьте интернет.","Yuklab boʻlmadi. Internetni tekshiring."):T("Считаем…","Hisoblanmoqda…"))+'</p>'+(AC.err?'<button class="btn sec" onclick="act()">'+T("Ещё раз","Qayta")+'</button>':'');return}
+ const L=AC.all?d.log:d.log.slice(0,6),kd=d.prev==tday(-1)?T("вчера","kecha"):fD(d.prev);
+ h+='<div class="stl" style="margin-top:16px"><div><b>'+d.act.d+'</b><span>'+T("активны сегодня","bugun faol")+'</span></div><div><b>'+d.act.w+'</b><span>'+T("активны за 7 дней","7 kunda faol")+'</span></div><div><b>'+d.count.si+'</b><span>'+T("вошли из "+d.count.sa,"kirgan, jami "+d.count.sa)+'</span></div></div>';
+ h+='<h2>'+T("Кто входил","Kimlar kirdi")+'</h2>'+(L.length?'<div class="lgt">'+L.map((x,i)=>{const no=x.ev=="no",has=no&&admSame(x.ph);
+  return row(esc(x.n||T("Без имени","Ismsiz")),[no?red(T("номера нет в базе","raqam bazada yoʻq")):x.ev=="t"?T("преподаватель","oʻqituvchi"):[x.t,x.g].filter(Boolean).map(esc).join(", ")||T("ученик","oʻquvchi"),x.ev=="o"?T("с другого Telegram","boshqa Telegramdan"):"",no?admPh(x.ph):"",x.un?'<a href="https://t.me/'+esc(x.un)+'" target="_blank">@'+esc(x.un)+'</a>':"",actD(x.d)].filter(Boolean).join(" · "),
+   no?has?'<span class="tcnt">'+T("уже добавлен","qoʻshilgan")+'</span>':'<button class="mk" onclick="actAdd('+i+')">'+T("Добавить","Qoʻshish")+'</button>':"")}).join("")+'</div>'+(d.log.length>6&&!AC.all?'<button class="adp" onclick="hap(\'tap\');AC.all=1;const y=scrollY;actR();scrollTo(0,y)">'+T("Показать ещё ","Yana koʻrsatish: ")+(d.log.length-6)+'</button>':''):'<p class="lgn0">'+T("Пока никто не входил.","Hozircha hech kim kirmagan.")+'</p>');
+ /* преподаватели: сверху те, кто вошёл и не всё отметил, потом кто отметил всё, потом кто ещё не заходил */
+ const w=x=>!x.g?3:!x.in?2:x.p<x.g?0:1,ts=d.ts.slice().sort((a,b)=>w(a)-w(b)||b.g-a.g||a.n.localeCompare(b.n)),tb=ts.filter(x=>x.g),TL=AC.ts?tb:tb.slice(0,8);
+ h+='<h2>'+T("Преподаватели","Oʻqituvchilar")+' <small class="tcnt">'+T("вошли "+d.count.ti+" из "+d.count.ta,"kirgan: "+d.count.ti+" / "+d.count.ta)+'</small></h2><div class="lgt">'+TL.map(x=>row(esc(x.n)+' <span style="color:var(--au);font-weight:400">›</span>',
+  [!x.ph?red(T("нет номера, войти не может","raqam yoʻq, kira olmaydi")):!x.in?red(T("ещё не заходил","hali kirmagan")):"",x.in?T("отмечены группы: ","belgilangan guruhlar: ")+kd+" "+(x.p<x.g?red(x.p+T(" из "," / ")+x.g):x.p+T(" из "," / ")+x.g)+(d.off?"":T(", сегодня ",", bugun ")+x.d+T(" из "," / ")+x.g):T(x.g+" "+plu(x.g,"группа","группы","групп"),x.g+" ta guruh"),T("ученики в боте: ","oʻquvchilar botda: ")+x.si+T(" из "," / ")+x.sa].filter(Boolean).join(" · "),"",' role="button" style="cursor:pointer" data-k="'+esc(admKey(x.n))+'" onclick="AD.q=\'\';admPickT(this.dataset.k);AD.cb=\'act\'"')).join("")+'</div>'+
+  (tb.length>TL.length?'<button class="adp" onclick="hap(\'tap\');AC.ts=1;const y=scrollY;actR();scrollTo(0,y)">'+T("Показать всех: ","Hammasini koʻrsatish: ")+tb.length+'</button>':'')+'<button class="adp" onclick="admInv()">'+T("Отправить приглашение в бот","Botga taklif yuborish")+'</button>';
+ const S=d.st.filter(x=>x.now),SL=AC.st?S:S.slice(0,8);
+ h+='<h2>'+T("Ученики в приложении","Ilovadagi oʻquvchilar")+' <small class="tcnt">'+S.length+'</small></h2>'+(S.length?'<div class="lgt">'+SL.map(x=>{const n=x.last?Math.round((Date.parse(d.today)-Date.parse(x.last))/864e5):-1;
+  return row(esc(x.n)+' <span style="color:var(--au);font-weight:400">›</span>',[[x.t,x.g].filter(Boolean).map(esc).join(", "),n<0?red(T("вошёл, но ещё не занимался","kirgan, lekin hali shugʻullanmagan")):n==0?T("занимался сегодня","bugun shugʻullandi"):n==1?T("занимался вчера","kecha shugʻullandi"):n>6?red(T("не занимался "+n+" "+plu(n,"день","дня","дней"),n+" kun shugʻullanmadi")):T("занимался "+n+" "+plu(n,"день","дня","дней")+" назад",n+" kun oldin shugʻullandi")].filter(Boolean).join(" · "),"",' role="button" style="cursor:pointer" data-k="'+esc(x.k)+'" onclick="actCard(this.dataset.k)"')}).join("")+'</div>'+(S.length>SL.length?'<button class="adp" onclick="hap(\'tap\');AC.st=1;const y=scrollY;actR();scrollTo(0,y)">'+T("Показать всех: ","Hammasini koʻrsatish: ")+S.length+'</button>':''):'<p class="lgn0">'+T("Пока никто из учеников не вошёл. Отправьте им приглашение.","Hozircha oʻquvchilar kirmagan. Ularga taklif yuboring.")+'</p>');
+ $("app").innerHTML=h+'<div style="height:60px"></div>'}
+function actCard(k){if(!AD.list){admLoad();return}admOpen(k);AD.cb="act"}
+/* Номера нет в базе → форма нового ученика, имя и номер уже вписаны */
+function actAdd(i){const x=(AC.all?AC.d.log:AC.d.log.slice(0,6))[i];hap("tap");const f=AD.f;f.r="s";f.many=0;f.name=x.n;f.phone=admPh(x.ph);AD.t="";AD.cb="act";admForm()}
+/* Открыли из сообщения бота: ?go=act — активность, ?go=adm&k=… — карточка ученика */
+async function actLink(){if(!isAdmin())return;AD.from=isTeacher()?"tg":"home";if(GO=="act"){act();if(!AD.list)admLoad();return}
+ if(GO!="adm")return;const k=(/[?&]k=([^&#]+)/.exec(location.search)||[])[1];AD.t=AD.q="";adm();if(!AD.list)await admLoad();if(k&&tab=="adm"&&admX(decodeURIComponent(k)))admCard(decodeURIComponent(k))}
+
 /* ---------- Карточка ученика ---------- */
 let CD="";   // ключ открытого ученика
-function admOpen(k){hap("tap");AD.y=window.scrollY;admCard(k)}
+function admOpen(k){AD.cb="";hap("tap");AD.y=window.scrollY;admCard(k)}
 function admCard(k,msg){const x=admX(k||CD);if(!x)return adm(0,AD.y);CD=x.k;tab="admst";$("ov").innerHTML="";syncBack();window.scrollTo(0,0);
  const now=admNow(x),row=(a,b)=>'<div class="lgr adr"><span>'+a+'</span><b>'+b+'</b></div>',li=(f,ic,t,c)=>'<button class="li'+(c||"")+'" onclick="'+f+'"><span class="ic2">'+I(ic)+'</span><span class="lt">'+t+'</span></button>';
  const E=(x.ed||[]).map(e=>({"имя":T("имя","ism"),"телефон":T("номер","raqam"),"учитель":T("преподаватель","oʻqituvchi"),"время":T("время","vaqt"),"оплачено до":T("оплачено до","toʻlangan")})[e[0]]+" «"+(esc(e[0]=="оплачено до"&&e[1]?fD(e[1]):e[0]=="телефон"?admPh(e[1]):e[1])||T("пусто","boʻsh"))+"»");
@@ -1108,7 +1143,9 @@ function admCard(k,msg){const x=admX(k||CD);if(!x)return adm(0,AD.y);CD=x.k;tab=
  li("admAcc('s',CD,this)",x.off?"door":"lock",x.off?T("Открыть вход","Kirishni ochish"):T("Закрыть вход","Kirishni yopish"),x.off?" nc":" r")+
  (x.man?li("admDel(this)","trash",T("Удалить","Oʻchirish")," r"):"")+'</div><div style="height:60px"></div>';
 }
-function admCardBack(){adm(0,AD.y)}
+/* Пришли с экрана «Активность» — туда и вернёмся */
+function admCb(){if(AD.cb!="act")return 0;AD.cb="";act();return 1}
+function admCardBack(){if(admCb())return;adm(0,AD.y)}
 /* Действие с риском: второе нажатие в течение 4 секунд */
 function admSure(b,t){if(b.dataset.ok){delete b.dataset.ok;return true}hap("tap");const e=b.querySelector(".lt")||b,t0=e.textContent;b.dataset.ok=1;e.textContent=t;setTimeout(()=>{if(b.isConnected&&b.dataset.ok){delete b.dataset.ok;e.textContent=t0}},4000);return false}
 async function admDo(b,body,ok){const e=b.querySelector(".lt")||b,t0=e.textContent;b.disabled=true;e.textContent=T("Сохраняем…","Saqlanmoqda…");const j=await lgApi(body,30000);
@@ -1176,9 +1213,9 @@ async function admUndo(b){const u=AD.undo;if(!u)return;AD.undo=null;hap("tap");b
 
 /* ---------- Добавить: одного, списком или преподавателя ---------- */
 /* here — к открытому преподавателю, g — сразу в эту группу, fromQ — взять имя или номер из поиска */
-function admNew(here,fromQ,g){hap("tap");AD.y=window.scrollY;const f=AD.f,t=here?admTs().find(n=>admKey(n)==AD.t):"";f.r="s";if(t&&t!=f.teacher){f.teacher=t;f.group=""}if(g)f.group=g;
+function admNew(here,fromQ,g){AD.cb="";hap("tap");AD.y=window.scrollY;const f=AD.f,t=here?admTs().find(n=>admKey(n)==AD.t):"";f.r="s";if(t&&t!=f.teacher){f.teacher=t;f.group=""}if(g)f.group=g;
  if(fromQ){const q=AD.q.trim(),d=q.replace(/\D/g,"");if(d.length>6)f.phone=q;else f.name=q}f.many=0;admForm()}
-function admFormBack(){adm(0,AD.y)}
+function admFormBack(){if(admCb())return;adm(0,AD.y)}
 /* Каждая строка: имя и номер в любом порядке, можно с нумерацией */
 const admParse=s=>String(s).split(/\n+/).map(l=>l.replace(/^\s*\d{1,2}[.)]\s+/,"").trim()).filter(Boolean).map(l=>{const m=l.match(/\+?\d[\d\s\-()]{7,}\d/),ph=m?m[0].replace(/\D/g,""):"",n=(m?l.replace(m[0]," "):l).replace(/[\s,;:|–—-]+$/,"").replace(/^[\s,;:|–—-]+/,"").replace(/\s+/g," ").trim();return {l:l,name:n,phone:ph,ok:n.length>1&&/^(998)?\d{9}$/.test(ph)}});
 const admSame=ph=>{const p=ph.slice(-9);return p.length==9&&AD.list?AD.list.find(x=>String(x.ph).replace(/\D/g," ").split(/\s+/).some(v=>v.slice(-9)==p)):null};

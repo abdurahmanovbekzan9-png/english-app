@@ -42,11 +42,13 @@ function isMember_(uid) {
 }
 
 /** Вход по номеру: ищет номер в «Учителя», потом в «Студенты», записывает Telegram ID.
-    Возвращает { role, name } или null. Общая для приложения и бота. */
-function loginByPhone_(phone, tgId) {
+    Возвращает { role, name } или null. Общая для приложения и бота. from — имя и username из Telegram.
+    О первом входе и о номере, которого нет в базе, узнаёт админ (joinNote_ — activity.gs). */
+function loginByPhone_(phone, tgId, from) {
   if (!phone) return null;
+  var note = function (o) { if (typeof joinNote_ != "function") return; o.tg = tgId; o.from = from; o.phone = phone; joinNote_(o); };
   var tch = typeof teacherByPhone_ == "function" ? teacherByPhone_(phone, tgId) : null;
-  if (tch) { CacheService.getScriptCache().remove("mb_" + tgId); return { role: "teacher", name: tch.name }; }
+  if (tch) { CacheService.getScriptCache().remove("mb_" + tgId); note({ role: "t", was: tch.was, name: tch.name }); return { role: "teacher", name: tch.name }; }
   var sh = studentsSheet_();
   if (!sh) return null;
   var data = sh.getDataRange().getValues();
@@ -63,10 +65,13 @@ function loginByPhone_(phone, tgId) {
         sh.getRange(r + 1, colTg + 1).setValue(String(tgId));
         sh.getRange(r + 1, colAt + 1).setValue(new Date());
         CacheService.getScriptCache().remove("mb_" + tgId);
+        var val = function (t) { var i = data[0].map(String).indexOf(t); return i < 0 ? "" : String(data[r][i] || "").trim(); };
+        note({ role: "s", was: String(data[r][colTg] || "").trim(), name: colName >= 0 ? String(data[r][colName]) : "", teacher: val("Учитель"), time: val("Время"), key: val("amo контакт"), now: val("Сейчас учится") ? 1 : 0 });
       }
       return { role: "student", name: colName >= 0 ? String(data[r][colName]) : "" };
     }
   }
+  if (typeof admFindPhone_ != "function" || !admFindPhone_(phone)) note({ role: "" });   // номер есть, но вход закрыт админом — не сообщаем
   return null;
 }
 
@@ -99,7 +104,8 @@ function verifyStudent_(body) {
     if (!c || !c.contact) return { ok: null, reason: "bad_signature" };
     var contact = JSON.parse(c.contact);
     var phone = normPhone_(contact.phone_number);
-    var who = loginByPhone_(phone, contact.user_id);
+    var ini = checkTelegramSignature_(String(body.init || ""), token), usr = ini && ini.user ? JSON.parse(ini.user) : {};
+    var who = loginByPhone_(phone, contact.user_id, { first_name: contact.first_name, last_name: contact.last_name, username: String(usr.id || "") == String(contact.user_id) ? usr.username : "" });
     if (who) return { ok: true, role: who.role, name: who.name, phone: "+" + phone };
     return { ok: false, reason: "not_found", phone: "+" + phone };
   }
