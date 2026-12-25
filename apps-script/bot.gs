@@ -499,6 +499,7 @@ function setupBotLang() {
   log.forEach(function (x) { console.log(x[0] + ": " + (x[1].ok ? "OK" : JSON.stringify(x[1]))); });
   setupReminders();   // из leads.gs: включает напоминания о диагностике каждые 15 минут
   if (typeof setupDaily == "function") setupDaily();   // из daily.gs: вечерние напоминания и продление
+  if (typeof setupReport == "function") setupReport();   // из activity.gs: вечерний отчёт админу
   if (typeof setupHealth == "function") setupHealth();   // из health.gs: самопроверка каждый час
 }
 

@@ -15,7 +15,7 @@
  * Проверка без отправки: testHealth покажет в журнале, что не так.
  */
 
-var HEALTH_JOBS = { diagReminders: "напоминания о диагностике", dailyStudents: "вечерние сообщения", dailyRenew: "продление", syncStudents: "обновление из amoCRM" };
+var HEALTH_JOBS = { diagReminders: "напоминания о диагностике", dailyStudents: "вечерние сообщения", dailyRenew: "продление", dailyReport: "вечерний отчёт", syncStudents: "обновление из amoCRM" };
 var HEALTH_PENDING = 30;   // столько сообщений без ответа уже считаем поломкой
 var HEALTH_ERRORS = 3;     // столько ошибок в коде за час уже считаем поломкой (срочные — с первой)
 
@@ -76,6 +76,7 @@ function healthList_(now) {
   var h = tashParts_(now || new Date()).hh, d = sdate_(now || new Date());
   if (have.dailyStudents && h >= REMIND_HOUR + 2 && p.getProperty("LAST_DAILY") != d) bad("daily", "Вечерние сообщения сегодня не ушли");
   if (have.dailyRenew && h >= RENEW_HOUR + 2 && p.getProperty("LAST_RENEW_RUN") != d) bad("renew", "Список на продление сегодня не ушёл");
+  if (have.dailyReport && DAY_REPORT && h >= REPORT_HOUR + 1 && p.getProperty("LAST_REPORT") != d) bad("report", "Вечерний отчёт сегодня не ушёл");
   return out;
 }
 
@@ -86,7 +87,7 @@ function healthCheck() {
   var told = {}; try { told = JSON.parse(p.getProperty("HEALTH_TOLD") || "{}"); } catch (e) {}
   var now = {}; list.forEach(function (x) { now[x.k] = x.t; });
   var fresh = list.filter(function (x) { return !told[x.k]; }).map(function (x) { return x.t; });
-  var fixed = Object.keys(told).filter(function (k) { return !now[k] && k != "daily" && k != "renew"; }).map(function (k) { return told[k]; });
+  var fixed = Object.keys(told).filter(function (k) { return !now[k] && k != "daily" && k != "renew" && k != "report"; }).map(function (k) { return told[k]; });
 
   var c = CacheService.getScriptCache(), e = JSON.parse(c.get("herr") || "null");
   if (e && (e.u || e.n >= HEALTH_ERRORS)) { fresh.push("Ошибки в коде за последний час: " + e.n + ". Последняя: " + e.m); }

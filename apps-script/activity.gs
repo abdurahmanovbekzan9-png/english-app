@@ -9,9 +9,14 @@
  *
  * В приложении: «Ученики и группы» → «Активность» (действие aact, только для админов).
  * Выключить сообщения: JOIN_NOTIFY = false.
+ *
+ * Каждый вечер около 22:30 (последние группы заканчиваются в 22:00) админам приходит один отчёт за день (dailyReport):
+ * кто занимался, кто вошёл, кто из преподавателей не отметил группы. Включает setupReport (его вызывает и setupBotLang).
+ * Проверка: testReport пришлёт пробный отчёт сейчас. Выключить: DAY_REPORT = false.
  */
 
 var JOIN_NOTIFY = true;
+var DAY_REPORT = true, REPORT_HOUR = 22;
 var JOIN_SHEET = "Входы";
 var JOIN_HEAD = ["Когда", "Событие", "Имя", "Телефон", "Преподаватель", "Время", "Telegram ID", "Telegram"];
 var EV_STUDENT = "вошёл ученик", EV_TEACHER = "вошёл преподаватель", EV_OTHER = "вошёл с другого Telegram", EV_NONE = "номера нет в базе";
@@ -94,6 +99,62 @@ function admActivity_() {
   st.sort(function (a, b) { return b.now - a.now || (a.last < b.last ? 1 : a.last > b.last ? -1 : a.n.localeCompare(b.n)); });
   var wk = addDays_(today, -6), n = joinCount_();
   return { ok: true, today: today, prev: prev, off: su(today) ? 1 : 0, count: n, act: { d: st.filter(function (x) { return x.last == today; }).length, w: st.filter(function (x) { return x.last >= wk; }).length }, log: log.slice(0, 40), ts: ts, st: st.slice(0, 300) };
+}
+
+/* ---------- Вечерний отчёт ---------- */
+function setupReport() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() == "dailyReport") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("dailyReport").timeBased().atHour(REPORT_HOUR).nearMinute(30).everyDays(1).inTimezone("Asia/Tashkent").create();
+  console.log("Вечерний отчёт включён: каждый день около " + REPORT_HOUR + ":30");
+}
+function dailyReport() {
+  if (!DAY_REPORT || !onceToday_("LAST_REPORT")) return;   // onceToday_ — из daily.gs
+  var r = reportText_();
+  reportSend_(r.text);
+  PropertiesService.getScriptProperties().setProperty("REPORT_ACTIVE", r.day + "|" + r.active);   // завтра покажем рядом «вчера»
+}
+function testReport() { var r = reportText_(); reportSend_("ПРОБНЫЙ ОТЧЁТ, день ещё не закончился\n\n" + r.text); console.log(r.text); }
+function reportSend_(text) {
+  var u = appUrl_("");
+  adminSay_(text, { reply_markup: { inline_keyboard: [[{ text: "Открыть «Активность»", web_app: { url: u + (u.indexOf("?") < 0 ? "?" : "&") + "go=act" } }]] } });
+}
+function many_(n, one, few, lots) { var x = n % 100, y = n % 10; return n + " " + (x > 10 && x < 20 ? lots : y == 1 ? one : y > 1 && y < 5 ? few : lots); }
+/** Список через перевод строки, не длиннее max; остальное — «и ещё N». */
+function shortList_(a, max) { return a.slice(0, max).concat(a.length > max ? ["и ещё " + (a.length - max)] : []).join("\n"); }
+
+function reportText_() {
+  var a = admActivity_(), d = a.today, MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  var was = String(PropertiesService.getScriptProperties().getProperty("REPORT_ACTIVE") || "").split("|"), yday = was[0] == addDays_(d, -1) ? ", вчера " + was[1] : "";
+  var l = ["📊 Итог дня, " + Number(d.slice(8)) + " " + MON[Number(d.slice(5, 7)) - 1], "",
+    "Занимались в приложении: " + many_(a.act.d, "ученик", "ученика", "учеников") + yday,
+    "Всего вошли: учеников " + a.count.si + " из " + a.count.sa + ", преподавателей " + a.count.ti + " из " + a.count.ta];
+
+  // Кто вошёл сегодня и кто не смог
+  var ev = joinSheet_().getDataRange().getValues().slice(1).filter(function (r) { return sdate_(r[0]).slice(0, 10) == d; });
+  var by = function (e) { return ev.filter(function (r) { return r[1] == e; }); };
+  var st = by(EV_STUDENT), tc = by(EV_TEACHER), no = by(EV_NONE).filter(function (r) { return !admFindPhone_(normPhone_(r[3])); });   // кого уже добавили, не показываем
+  if (st.length) l.push("", "🎓 Новые ученики: " + st.length, shortList_(st.map(function (r) { return "• " + r[2] + (r[4] ? " (" + [r[4], r[5]].filter(String).join(", ") + ")" : ""); }), 7));
+  if (tc.length) l.push("", "👩‍🏫 Новые преподаватели: " + tc.length, shortList_(tc.map(function (r) { return "• " + r[2]; }), 7));
+  if (no.length) l.push("", "❓ Не смогли войти, номера нет в базе: " + no.length, shortList_(no.map(function (r) { return "• " + (r[2] || "Без имени") + ", " + phoneText_(r[3]); }), 7));
+
+  // Уроки за сегодня
+  if (!a.off) {
+    var came = 0, all = 0, topics = {}, seen = {};
+    attRows_().forEach(function (r) { if (sdate_(r[0]) == d && !/^ДЕМО/.test(String(r[1]))) { all++; if (Number(r[5])) came++; } });
+    lessonRows_().forEach(function (r) { var k = low_(r[1]), g = k + "|" + String(r[2]).trim(); if (sdate_(r[0]) == d && String(r[5] || "").trim() && !/^ДЕМО/.test(String(r[2])) && !seen[g]) { seen[g] = 1; topics[k] = (topics[k] || 0) + 1; } });
+    var ts = a.ts.filter(function (t) { return t.g; }), sum = function (k) { return ts.reduce(function (n, t) { return n + t[k]; }, 0); };
+    var inn = ts.filter(function (t) { return t.in; }), out = ts.filter(function (t) { return !t.in; });
+    l.push("", "Уроки: отмечено групп " + sum("d") + " из " + sum("g") + (all ? ", пришли " + came + " из " + all : ""));
+    var bad = inn.map(function (t) {
+      var m = t.g - t.d, n = t.g - Math.min(t.g, topics[low_(t.n)] || 0), p = [];
+      if (m > 0) p.push("не отмечено " + m + " из " + t.g); if (n > 0) p.push("без темы " + n);
+      return p.length ? "• " + t.n + ": " + p.join(", ") : "";
+    }).filter(String);
+    if (bad.length) l.push("Напомнить преподавателям:", shortList_(bad, 12));
+    else if (inn.length) l.push("Все, кто вошёл, отметили группы и темы ✅");
+    if (out.length) l.push("Ещё не заходили в бот: " + many_(out.length, "преподаватель", "преподавателя", "преподавателей") + " с группами");
+  }
+  return { text: l.join("\n").slice(0, 4000), day: d, active: a.act.d };
 }
 
 /** Пробное сообщение админам: как будет выглядеть уведомление. Запустить в редакторе. */
