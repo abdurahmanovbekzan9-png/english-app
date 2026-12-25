@@ -22,6 +22,7 @@ var REWARD_XP = 500;            // сколько стоит бесплатны�
 var XP_FIRST_MAX = 5000;        // сколько XP принимаем при первой синхронизации (то, что набрано до лиги)
 var XP_HOUR_MAX = 1500;         // больше этого за час не засчитываем (защита от накрутки)
 var LEAGUE_SHEET = "Лига", REWARDS_SHEET = "Награды", NPS_SHEET = "Опрос";
+var WEEK_SHEET = "Неделя";      // сколько каждый занимался на этой неделе: из этого вечером в воскресенье собирается итог (daily.gs)
 var SC_SHEET = "Speaking club", SC_BOOK_SHEET = "Speaking club — записи";
 
 /** Запустить один раз: создаёт листы с заголовками и пример расписания (помечен как ДЕМО). */
@@ -41,7 +42,7 @@ function handleLeague(d) {
     var u = leagueUser_(d.init);
     if (!u) out = { ok: false, reason: "no_telegram" };
     else if (typeof isMember_ == "function" && !isMember_(u.id)) out = { ok: false, reason: "not_student" };   // только свои (students.gs)
-    else if (d.action == "xp") out = leagueXp_(u, Number(d.xp) || 0);
+    else if (d.action == "xp") { out = leagueXp_(u, Number(d.xp) || 0); if (d.wk) weekSave_(u, d.wk); }
     else if (d.action == "league") out = leagueTop_(u);
     else if (d.action == "redeem") out = leagueRedeem_(u, d);
     else if (d.action == "nps") out = leagueNps_(u, d);
@@ -49,7 +50,7 @@ function handleLeague(d) {
     else if (d.action == "scbook") out = scBook_(u, d);
     else out = { ok: false, reason: "action" };
   } catch (err) {
-    console.error("league: " + err);
+    console.error("league: " + err); if (typeof noteError_ == "function") noteError_("лига", err);
     out = { ok: false, reason: "error" };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -123,6 +124,24 @@ function leagueXp_(u, xp) {
   } finally { lock.releaseLock(); }
 }
 
+/** Итог недели ученика: дни, слова, главы, предложения. Одна строка на человека. */
+function weekSheet_() { return mkSheet_(WEEK_SHEET, ["Telegram ID", "Имя", "Неделя с", "Дней", "Слов", "Глав", "Предложений", "Дней на прошлой неделе", "Обновлено"]); }
+function weekSave_(u, w) {
+  var wk = weekKey_(), num = function (x, max) { return Math.max(0, Math.min(max, Math.floor(Number(x) || 0))); };
+  if (!w || String(w.k) != wk) return;
+  var v = [num(w.d, 7), num(w.w, 500), num(w.c, 200), num(w.s, 2000)], lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = weekSheet_(), n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, 9).getValues() : [], row = sh.getLastRow() + 1, prev = 0;
+    for (var i = 0; i < data.length; i++) if (String(data[i][0]) == u.id) {
+      var was = sheetDate_(data[i][2]); row = i + 2;
+      if (was == wk) { v = v.map(function (x, k) { return Math.max(x, Number(data[i][3 + k]) || 0); }); prev = Number(data[i][7]) || 0; }   // занимался с двух телефонов: берём больше
+      else if (was == addDays_(wk, -7)) prev = Number(data[i][3]) || 0;
+      break;
+    }
+    sh.getRange(row, 1, 1, 9).setValues([[u.id, cell_(u.short), wk].concat(v, [prev, new Date()])]);
+  } finally { lock.releaseLock(); }
+}
+
 function leagueTop_(u) {
   var sh = leagueSheet_(), n = sh.getLastRow() - 1, wk = weekKey_();
   var data = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [];
@@ -137,7 +156,7 @@ function leagueTop_(u) {
     ok: true, week: wk,
     top: rows.filter(function (x) { return x.w > 0; }).slice(0, 10).map(function (x) { return { n: x.n, w: x.w, me: x.id == u.id }; }),
     me: { rank: rank, w: me ? me.w : 0, total: me ? me.total : 0, balance: me ? me.total - me.spent : 0, invited: invitedCount_(u.id) },
-    price: REWARD_XP,
+    price: REWARD_XP, sc: scList_(u.id).length,   // sc — сколько занятий Speaking club в расписании: если 0, приложение прячет раздел
     players: rows.filter(function (x) { return x.w > 0; }).length
   };
 }
@@ -190,7 +209,7 @@ function scList_(uid) {
     var taken = books.filter(function (b) { return String(b[0]) == key; });
     return { key: key, date: date, time: time, topic: String(v[2] || ""), lead: String(v[4] || ""),
              left: Math.max(0, (Number(v[3]) || 6) - taken.length), mine: taken.some(function (b) { return String(b[2]) == String(uid); }) };
-  }).filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x.date) && x.date >= today; })
+  }).filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x.date) && x.date >= today && !/^ДЕМО/i.test(x.topic); })
     .sort(function (a, b) { return a.key < b.key ? -1 : 1; }).slice(0, 12);
 }
 function scFind_(key, uid) { return scList_(uid || "").filter(function (x) { return x.key == key; })[0] || null; }

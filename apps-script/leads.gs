@@ -72,7 +72,7 @@ function handleLead(body) {
     if (body.kind == "slots") out = { ok: true, days: freeSlots_() };
     else out = saveLead_(body);
   } catch (err) {
-    console.error("lead: " + err);
+    console.error("lead: " + err); if (typeof noteError_ == "function") noteError_("заявка не сохранилась", err, true);
     out = { ok: false, reason: "error" };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -161,7 +161,7 @@ function saveLead_(body) {
   try {
     leadId = sendToAmo({ kind: kind, slot: slotDate, lang: lang, name: name, phone: phone, fmt: fmt, time: time, age: age, city: city, msg: msg, lvl: lvl, user: user });
   } catch (err) {
-    console.error("amoCRM: " + err);
+    console.error("amoCRM: " + err); if (typeof noteError_ == "function") noteError_("заявка не ушла в amoCRM", err, true);
   }
 
   // 4) Подтверждение ученику в бот + запоминаем его язык

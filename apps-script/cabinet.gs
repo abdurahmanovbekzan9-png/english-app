@@ -286,7 +286,7 @@ function handleCabinet(d) {
     else if (d.action == "tfin" || d.action == "tcont") out = cabFinish_(u, d, d.action == "tcont");
     else if (d.action.charAt(0) == "a") out = isAdmin_(u.id) ? (d.action == "alist" ? admList_() : d.action == "aadd" ? admAdd_(u, d) : d.action == "astud" ? admStud_(d) : admAccess_(u, d)) : { ok: false, reason: "not_admin" };
     else out = { ok: false, reason: "action" };
-  } catch (err) { console.error("cabinet: " + err); out = { ok: false, reason: "error" }; }
+  } catch (err) { console.error("cabinet: " + err); if (typeof noteError_ == "function") noteError_("кабинет", err); out = { ok: false, reason: "error" }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 

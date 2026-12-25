@@ -428,6 +428,7 @@ function handleTelegramUpdate(update, bot) {
     }
   } catch (err) {
     console.error("bot: " + err + (err && err.stack ? "\n" + err.stack : ""));
+    if (typeof noteError_ == "function") noteError_("бот", err);
   }
   return ContentService.createTextOutput("ok");
 }
@@ -494,6 +495,7 @@ function setupBotLang() {
   log.forEach(function (x) { console.log(x[0] + ": " + (x[1].ok ? "OK" : JSON.stringify(x[1]))); });
   setupReminders();   // из leads.gs: включает напоминания о диагностике каждые 15 минут
   if (typeof setupDaily == "function") setupDaily();   // из daily.gs: вечерние напоминания и продление
+  if (typeof setupHealth == "function") setupHealth();   // из health.gs: самопроверка каждый час
 }
 
 function escapeHtml_(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }

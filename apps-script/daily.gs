@@ -7,6 +7,7 @@
  *      Урока не было → «план на день: глава, 10 слов, 5 предложений».
  *      Занимался недавно (до 7 дней назад) — пишем каждый день, до 30 дней — раз в неделю, дольше — не беспокоим.
  *      Под сообщением кнопка «Не напоминать»: колонка «Напоминания» на листе «Подписчики».
+ *      В воскресенье вместо этого — итог недели: сколько дней, слов, предложений и глав (лист «Неделя»).
  *  • dailyRenew, каждый день после 11:00: у кого оплата заканчивается через RENEW_DAYS дней,
  *      тому сообщение с кнопкой «Хочу продолжить», а в чат заявок общий список для колл-центра.
  *  • lastLesson_ — тема последнего урока группы для приложения (вызывает cabinet.gs).
@@ -35,13 +36,13 @@ var DTX = {
   ru: {
     hi: "Добрый вечер{name}!",
     came: "Тема вашего урока: <b>{topic}</b>. Закрепите её сегодня: 5 предложений, это 5 минут. По желанию.",
-    came0: "Тема вашего урока: <b>{topic}</b>. Чтобы не забыть, откройте план на день: глава, 10 слов и 5 предложений.",
+    came0: "Тема вашего урока: <b>{topic}</b>. Чтобы легче запомнить, почитайте книгу или повторите слова. По желанию.",
     miss: "{when} вас не было на уроке. Группа прошла тему <b>{topic}</b>. Посмотрите 5 предложений по ней, чтобы легче было догнать.",
     miss0: "{when} вас не было на уроке. Группа прошла тему <b>{topic}</b>. Спросите о ней преподавателя на следующем занятии.",
-    plan: "Сегодня вы ещё не занимались. План на день: глава, 10 слов и 5 предложений, всего 15 минут.",
-    back: "Давно вас не было. Начните с малого: 10 слов за 5 минут. Книга ждёт на том же месте.",
+    plan: "Есть пять свободных минут? Повторите слова или почитайте книгу. Это по желанию, не домашнее задание.",
+    back: "Если захочется вернуться к английскому: 10 слов займут 5 минут, а книга открыта на том же месте.",
     today: "Сегодня", yday: "Вчера",
-    bTopic: "Начать тему", bPlan: "Открыть план", bOff: "Не напоминать",
+    bTopic: "Начать тему", bPlan: "Открыть приложение", bOff: "Не напоминать",
     off: "Хорошо, больше не напоминаем. Включить снова можно кнопкой ниже.", bOn: "Включить напоминания", on: "Напоминания включены.",
     renew: "Здравствуйте{name}! Ваш курс оплачен до <b>{to}</b>. Хотите продолжить обучение? Нажмите кнопку, и мы перезвоним.",
     bRenew: "Хочу продолжить", bCall: "Позвонить",
@@ -50,13 +51,13 @@ var DTX = {
   uz: {
     hi: "Xayrli kech{name}!",
     came: "Darsingiz mavzusi: <b>{topic}</b>. Uni bugun mustahkamlang: 5 ta gap, 5 daqiqa. Ixtiyoriy.",
-    came0: "Darsingiz mavzusi: <b>{topic}</b>. Unutmaslik uchun bugungi rejani oching: bob, 10 ta soʻz va 5 ta gap.",
+    came0: "Darsingiz mavzusi: <b>{topic}</b>. Eslab qolish oson boʻlishi uchun kitob oʻqing yoki soʻzlarni takrorlang. Ixtiyoriy.",
     miss: "{when} darsda boʻlmadingiz. Guruh <b>{topic}</b> mavzusini oʻtdi. Yetib olish oson boʻlishi uchun shu mavzudagi 5 ta gapni koʻring.",
     miss0: "{when} darsda boʻlmadingiz. Guruh <b>{topic}</b> mavzusini oʻtdi. Keyingi darsda oʻqituvchidan soʻrang.",
-    plan: "Bugun hali shugʻullanmadingiz. Bugungi reja: bob, 10 ta soʻz va 5 ta gap, jami 15 daqiqa.",
-    back: "Ancha boʻldi. Kichikdan boshlang: 5 daqiqada 10 ta soʻz. Kitob toʻxtagan joyingizda kutmoqda.",
+    plan: "Besh daqiqa boʻsh vaqtingiz bormi? Soʻzlarni takrorlang yoki kitob oʻqing. Bu ixtiyoriy, uy vazifasi emas.",
+    back: "Ingliz tiliga qaytgingiz kelsa: 10 ta soʻz 5 daqiqa oladi, kitob esa toʻxtagan joyingizda ochiq turibdi.",
     today: "Bugun", yday: "Kecha",
-    bTopic: "Mavzuni boshlash", bPlan: "Rejani ochish", bOff: "Eslatmang",
+    bTopic: "Mavzuni boshlash", bPlan: "Ilovani ochish", bOff: "Eslatmang",
     off: "Yaxshi, endi eslatmaymiz. Quyidagi tugma bilan qayta yoqishingiz mumkin.", bOn: "Eslatmalarni yoqish", on: "Eslatmalar yoqildi.",
     renew: "Assalomu alaykum{name}! Kursingiz <b>{to}</b> gacha toʻlangan. Oʻqishni davom ettirmoqchimisiz? Tugmani bosing, biz qoʻngʻiroq qilamiz.",
     bRenew: "Davom ettirmoqchiman", bCall: "Qoʻngʻiroq",
@@ -132,15 +133,51 @@ function activeStudents_() {
   });
 }
 
+/* ---------- Итог недели (воскресенье вечером) ---------- */
+function weekStats_(now) {
+  var today = sdate_(now), dow = (new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7, wk = addDays_(today, -dow), m = {};
+  weekSheet_().getDataRange().getValues().slice(1).forEach(function (r) {
+    if (sheetDate_(r[2]) == wk) m[String(r[0])] = { d: Number(r[3]) || 0, w: Number(r[4]) || 0, c: Number(r[5]) || 0, s: Number(r[6]) || 0, prev: Number(r[7]) || 0 };
+  });
+  // У кого приложение ещё старое и недели не прислало: считаем по листу «Results»
+  var rs = book_().getSheetByName("Results"), days = {};
+  if (rs && rs.getLastRow() > 1) rs.getRange(2, 1, rs.getLastRow() - 1, 9).getValues().forEach(function (r) {
+    var id = String(r[1]), d = r[0] instanceof Date ? sdate_(r[0]) : "";
+    if (!d || d < wk || d > today || m[id] && !m[id].old) return;
+    var x = m[id] = m[id] || { d: 0, w: 0, c: 0, s: 0, prev: 0, old: 1 }; days[id] = days[id] || {};
+    if (!days[id][d]) { days[id][d] = 1; x.d++; }
+    if (Number(r[8])) x.s++;
+  });
+  return m;
+}
+function ruN_(n, a, b, c) { var x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y == 1 ? a : y > 1 && y < 5 ? b : c; }
+function weekText_(lang, name, x) {
+  var uz = lang == "uz", l = [dtx_(lang, "hi", { name: name }), "", "<b>" + (uz ? "Haftangiz yakuni" : "Ваша неделя") + "</b>"];
+  l.push("📅 " + (uz ? x.d + " kun shugʻullandingiz" : "Занимались " + x.d + " " + ruN_(x.d, "день", "дня", "дней")));
+  if (x.w) l.push("🔤 " + (uz ? x.w + " ta soʻz takrorladingiz" : "Повторили " + x.w + " " + ruN_(x.w, "слово", "слова", "слов")));
+  if (x.s) l.push("🧩 " + (uz ? x.s + " ta gap tuzdingiz" : "Собрали " + x.s + " " + ruN_(x.s, "предложение", "предложения", "предложений")));
+  if (x.c) l.push("📖 " + (uz ? x.c + " ta bob oʻqidingiz" : "Прочитали " + x.c + " " + ruN_(x.c, "главу", "главы", "глав")));
+  if (x.prev && x.d > x.prev) l.push("", uz ? "Oʻtgan haftadagidan koʻproq. Shunday davom eting!" : "Это больше, чем на прошлой неделе. Так держать!");
+  return l.join("\n");
+}
+
 /** Сообщения на сегодня: [{ id, lang, payload }] */
 function dailyPlan_(now) {
   now = now || new Date();
   var today = sdate_(now), yday = addDays_(today, -1), subs = subsMap_(), act = lastActive_(), out = [];
   var lessons = lessonsSheet_().getDataRange().getValues().slice(1), att = attSheet_().getDataRange().getValues().slice(1);
+  var week = new Date(today + "T00:00:00Z").getUTCDay() == 0 ? weekStats_(now) : {};
   activeStudents_().forEach(function (r) {
     var id = String(r[10]).trim(), s = subs[id] || { name: "", lang: "", off: false };
-    if (s.off || act[id] == today) return;
-    var lang = s.lang || (/узб/i.test(String(r[6])) ? "uz" : "ru"), L = lastLesson_(r, lessons, att, now);
+    if (s.off) return;
+    var lang = s.lang || (/узб/i.test(String(r[6])) ? "uz" : "ru"), W = week[id];
+    if (W && W.w + W.s + W.c > 0) {
+      out.push({ id: id, payload: { chat_id: id, parse_mode: "HTML", text: weekText_(lang, s.name ? ", " + escapeHtml_(s.name) : "", W), reply_markup: { inline_keyboard: [
+        [{ text: dtx_(lang, "bPlan"), web_app: { url: appUrl_(lang) + "&go=plan" } }], [{ text: dtx_(lang, "bOff"), callback_data: "rem:off" }]] } } });
+      return;
+    }
+    if (act[id] == today) return;
+    var L = lastLesson_(r, lessons, att, now);
     if (L && L.d < yday) L = null;
     var gap = act[id] ? Math.round((new Date(today + "T00:00:00Z") - new Date(act[id] + "T00:00:00Z")) / 864e5) : -1, key, go = "plan", v = { name: s.name ? ", " + escapeHtml_(s.name) : "" };
     if (L) {
