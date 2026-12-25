@@ -241,3 +241,30 @@ function adoptManual_(old, r) {
     p[0].getDataRange().getValues().forEach(function (a, i) { if (i && String(a[p[1] - 1]) == was) p[0].getRange(i + 1, p[1]).setValue(id); });
   });
 }
+
+/** Проверка на настоящей таблице: запустить в редакторе. Создаёт вымышленного ученика, проводит через все действия и удаляет. Никому не пишет. */
+function testAdmin() {
+  var u = { id: "0" }, ts = teacherNames_(), ph = "998000000001", ph2 = "998000000002", out = [], key = "", id = "test-" + Date.now();
+  var ok = function (n, v) { out.push((v ? "✓ " : "✗ ") + n); };
+  try {
+    var r = admAdd_(u, { name: "ТЕСТ Проверка", phone: ph, teacher: ts[0], group: "7" }); key = r.key;
+    ok("добавить", r.ok && r.items[0].g == "07:00" && r.items[0].now);
+    ok("номер уже есть", admAdd_(u, { name: "ТЕСТ", phone: ph, teacher: ts[0], group: "7" }).reason == "exists");
+    r = admMove_(u, { keys: [key], teacher: ts[1] || ts[0], group: "07:30" });
+    ok("перевести", r.ok && r.items[0].t == (ts[1] || ts[0]) && r.items[0].g == "07:30");
+    r = admEdit_(u, { key: key, name: "ТЕСТ Другое имя", phone: ph2, to: addDays_(today_(), -30) });
+    ok("исправить", r.ok && r.items[0].ph == ph2 && !r.items[0].now);
+    ok("продолжает", admFin_(u, { action: "acont", key: key }).items[0].now == 1);
+    admFin_(u, { action: "acont", key: key, undo: 1 });
+    ok("закончил", admFin_(u, { action: "afin", key: key }).items[0].now == 0);
+    admFin_(u, { action: "afin", key: key, undo: 1 });
+    editSave_(id, "ТЕСТ", "время", "08:00", "09:00", u.id);
+    var has = function () { return editsSheet_().getDataRange().getValues().filter(function (e) { return String(e[0]) == id; }); }, e = has()[0];
+    ok("запомнить правку", e && sdate_(e[3]) == "08:00" && sdate_(e[4]) == "09:00");
+    editSave_(id, "ТЕСТ", "время", "08:00", "08:00", u.id); ok("забыть правку", !has().length);
+    var t0 = Date.now(), n = admList_().list.length; ok("список: " + n + " строк за " + (Date.now() - t0) / 1000 + " с", n > 0);
+  } catch (err) { out.push("✗ " + err); }
+  if (key) ok("удалить", admDel_(u, { key: key }).ok && !admFindPhone_(ph) && !admFindPhone_(ph2));
+  console.log(out.join("\n"));
+  return out;
+}
