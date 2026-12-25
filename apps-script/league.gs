@@ -42,7 +42,7 @@ function handleLeague(d) {
     var u = leagueUser_(d.init);
     if (!u) out = { ok: false, reason: "no_telegram" };
     else if (typeof isMember_ == "function" && !isMember_(u.id)) out = { ok: false, reason: "not_student" };   // только свои (students.gs)
-    else if (d.action == "xp") { out = leagueXp_(u, Number(d.xp) || 0); if (d.wk) weekSave_(u, d.wk); }
+    else if (d.action == "xp") out = leagueXp_(u, Number(d.xp) || 0, d.wk);
     else if (d.action == "league") out = leagueTop_(u);
     else if (d.action == "redeem") out = leagueRedeem_(u, d);
     else if (d.action == "nps") out = leagueNps_(u, d);
@@ -103,9 +103,17 @@ function leagueRow_(sh, u) {
   return { row: sh.getLastRow() + 1, v: [u.id, cell_(u.short), 0, wk, 0, 0, new Date()], isNew: true };
 }
 
+/** Своя очередь для листов лиги. Общую (getScriptLock) держат обновление из amoCRM, слова, напоминания и админ:
+ *  из-за них сохранение очков не дожидалось и падало с «Тайм-аут блокировки». Веб-приложение и запуски работают
+ *  от имени владельца, поэтому getUserLock здесь — вторая очередь, одна на всех. Брать её только в этом файле. */
+function leagueLock_() { var lock = LockService.getUserLock(); lock.waitLock(20000); return lock; }
+/** Освобождаем очередь только после того, как изменения действительно попали в таблицу. */
+function leagueUnlock_(lock) { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+
 /* ---------- XP ---------- */
-function leagueXp_(u, xp) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+/** Очки и итог недели (wk, необязательно) сохраняются за один заход в очередь. */
+function leagueXp_(u, xp, wk) {
+  var lock = leagueLock_();
   try {
     var sh = leagueSheet_(), r = leagueRow_(sh, u), old = Number(r.v[2]) || 0;
     if (xp > old) {
@@ -119,27 +127,27 @@ function leagueXp_(u, xp) {
       r.v[2] = old + add;
     }
     r.v[6] = new Date();
-    sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
+    if (r.isNew) sh.appendRow(r.v); else sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
+    if (wk) weekSave_(u, wk);
     return { ok: true, total: Number(r.v[2]) };
-  } finally { lock.releaseLock(); }
+  } finally { leagueUnlock_(lock); }
 }
 
-/** Итог недели ученика: дни, слова, главы, предложения. Одна строка на человека. */
+/** Итог недели ученика: дни, слова, главы, предложения. Одна строка на человека. Вызывать внутри очереди лиги (leagueXp_). */
 function weekSheet_() { return mkSheet_(WEEK_SHEET, ["Telegram ID", "Имя", "Неделя с", "Дней", "Слов", "Глав", "Предложений", "Дней на прошлой неделе", "Обновлено"]); }
 function weekSave_(u, w) {
   var wk = weekKey_(), num = function (x, max) { return Math.max(0, Math.min(max, Math.floor(Number(x) || 0))); };
   if (!w || String(w.k) != wk) return;
-  var v = [num(w.d, 7), num(w.w, 500), num(w.c, 200), num(w.s, 2000)], lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    var sh = weekSheet_(), n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, 9).getValues() : [], row = sh.getLastRow() + 1, prev = 0;
-    for (var i = 0; i < data.length; i++) if (String(data[i][0]) == u.id) {
-      var was = sheetDate_(data[i][2]); row = i + 2;
-      if (was == wk) { v = v.map(function (x, k) { return Math.max(x, Number(data[i][3 + k]) || 0); }); prev = Number(data[i][7]) || 0; }   // занимался с двух телефонов: берём больше
-      else if (was == addDays_(wk, -7)) prev = Number(data[i][3]) || 0;
-      break;
-    }
-    sh.getRange(row, 1, 1, 9).setValues([[u.id, cell_(u.short), wk].concat(v, [prev, new Date()])]);
-  } finally { lock.releaseLock(); }
+  var v = [num(w.d, 7), num(w.w, 500), num(w.c, 200), num(w.s, 2000)];
+  var sh = weekSheet_(), n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, 9).getValues() : [], row = 0, prev = 0;
+  for (var i = 0; i < data.length; i++) if (String(data[i][0]) == u.id) {
+    var was = sheetDate_(data[i][2]); row = i + 2;
+    if (was == wk) { v = v.map(function (x, k) { return Math.max(x, Number(data[i][3 + k]) || 0); }); prev = Number(data[i][7]) || 0; }   // занимался с двух телефонов: берём больше
+    else if (was == addDays_(wk, -7)) prev = Number(data[i][3]) || 0;
+    break;
+  }
+  var line = [u.id, cell_(u.short), wk].concat(v, [prev, new Date()]);
+  if (row) sh.getRange(row, 1, 1, 9).setValues([line]); else sh.appendRow(line);
 }
 
 function leagueTop_(u) {
@@ -164,7 +172,7 @@ function leagueTop_(u) {
 /* ---------- Награда: бесплатный Speaking club за 500 XP ---------- */
 function leagueRedeem_(u, d) {
   if (!REWARD_ON) return { ok: false, reason: "off" };   // XP не списываются
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = leagueLock_();
   var slotTxt = "";
   try {
     // Награды — только студентам и преподавателям (кто вошёл по номеру телефона). XP считает само приложение,
@@ -180,7 +188,7 @@ function leagueRedeem_(u, d) {
     sh.getRange(r.row, 1, 1, 7).setValues([r.v]);
     if (s) { slotTxt = s.date + " " + s.time + " · " + s.topic; scBookSheet_().appendRow([new Date(), s.date + " " + s.time, s.topic, u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "500 XP"]); }
     rewardsSheet_().appendRow([new Date(), u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "Бесплатный Speaking club", REWARD_XP, slotTxt || "выберет с менеджером", "Новая"]);
-  } finally { lock.releaseLock(); }
+  } finally { leagueUnlock_(lock); }
   leagueNotify_("🎁 Награда за XP: бесплатный Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🆔 " + u.id +
     "\n🗓 " + (slotTxt || "занятие не выбрано — свяжитесь с учеником") + "\n💎 Списано " + REWARD_XP + " XP");
   return { ok: true, slot: slotTxt };
@@ -215,7 +223,7 @@ function scList_(uid) {
 function scFind_(key, uid) { return scList_(uid || "").filter(function (x) { return x.key == key; })[0] || null; }
 
 function scBook_(u, d) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = leagueLock_();
   var s;
   try {
     s = scList_(u.id).filter(function (x) { return x.key == String(d.slot || ""); })[0];
@@ -223,7 +231,7 @@ function scBook_(u, d) {
     if (s.mine) return { ok: false, reason: "already" };
     if (s.left <= 0) return { ok: false, reason: "full" };
     scBookSheet_().appendRow([new Date(), s.key, s.topic, u.id, cell_(u.full), u.username ? cell_("@" + u.username) : "", "обычная запись"]);
-  } finally { lock.releaseLock(); }
+  } finally { leagueUnlock_(lock); }
   leagueNotify_("🗣 Запись на Speaking club\n\n👤 " + u.full + (u.username ? " (@" + u.username + ")" : "") + "\n🗓 " + s.key + " · " + s.topic);
   return { ok: true };
 }
